@@ -30,6 +30,7 @@ type Form = {
   timezone: string;
   locale: string;
   default_country: string;
+  base_currency: string;
   primary_color: string;
   logo_url: string;
 };
@@ -67,6 +68,7 @@ function SettingsForm({ settings }: { settings: WorkspaceSettings }) {
       timezone: settings.timezone,
       locale: settings.locale,
       default_country: settings.default_country,
+      base_currency: settings.base_currency,
       primary_color: branding.primary_color ?? DEFAULT_ACCENT,
       logo_url: branding.logo_url ?? "",
     },
@@ -82,6 +84,7 @@ function SettingsForm({ settings }: { settings: WorkspaceSettings }) {
             timezone: v.timezone,
             locale: v.locale,
             default_country: v.default_country.toUpperCase(),
+            base_currency: v.base_currency.toUpperCase(),
             branding: {
               primary_color: v.primary_color,
               logo_url: v.logo_url || null,
@@ -157,6 +160,19 @@ function SettingsForm({ settings }: { settings: WorkspaceSettings }) {
               pattern: {
                 value: /^[A-Za-z]{2}$/,
                 message: "Use a two-letter code",
+              },
+            })}
+          />
+          <Field
+            id="base_currency"
+            label="Business currency"
+            hint="Money dashboards also show everything in this currency, e.g. USD"
+            maxLength={3}
+            error={errors.base_currency?.message}
+            {...form.register("base_currency", {
+              pattern: {
+                value: /^[A-Za-z]{3}$/,
+                message: "Use a three-letter code",
               },
             })}
           />

@@ -178,6 +178,18 @@ class Debtor(BaseModel):
     minor: int
 
 
+class InBase(BaseModel):
+    """Everything in the business currency (CR-02): collected at the locked rates, the rest
+    at today's rate; `missing_rates`: currencies left out for want of a rate."""
+
+    currency: str
+    collected_minor: int
+    invoiced_minor: int
+    due_minor: int
+    overdue_minor: int
+    missing_rates: list[str]
+
+
 class MoneyNumbers(BaseModel):
     invoiced: list[Amount]
     invoices_issued: int
@@ -190,6 +202,7 @@ class MoneyNumbers(BaseModel):
     by_method: list[MethodAmount]
     by_entity: list[EntityAmount]
     top_overdue: list[Debtor]
+    in_base: InBase
 
 
 class MoneyDashboard(BaseModel):

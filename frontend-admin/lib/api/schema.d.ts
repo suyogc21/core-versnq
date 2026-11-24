@@ -5605,7 +5605,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Products */
+        /**
+         * List Products
+         * @description `currency`: products with a price in it (their main one, or a set price in it).
+         */
         get: operations["deal setup-list_products"];
         put?: never;
         /** Create Product */
@@ -11351,6 +11354,25 @@ export interface components {
             /** Row */
             row: number;
         };
+        /**
+         * InBase
+         * @description Everything in the business currency (CR-02): collected at the locked rates, the rest
+         *     at today's rate; `missing_rates`: currencies left out for want of a rate.
+         */
+        InBase: {
+            /** Collected Minor */
+            collected_minor: number;
+            /** Currency */
+            currency: string;
+            /** Due Minor */
+            due_minor: number;
+            /** Invoiced Minor */
+            invoiced_minor: number;
+            /** Missing Rates */
+            missing_rates: string[];
+            /** Overdue Minor */
+            overdue_minor: number;
+        };
         /** InboxCounts */
         InboxCounts: {
             /** Mine Unread */
@@ -12937,6 +12959,7 @@ export interface components {
             due: components["schemas"]["Amount"][];
             /** Due Next 30 Days */
             due_next_30_days: components["schemas"]["Amount"][];
+            in_base: components["schemas"]["InBase"];
             /** Installments Next 30 Days */
             installments_next_30_days: number;
             /** Invoiced */
@@ -13474,6 +13497,10 @@ export interface components {
         PaymentOut: {
             /** Amount Minor */
             amount_minor: number;
+            /** Base Currency */
+            base_currency?: string | null;
+            /** Base Minor */
+            base_minor?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -13483,6 +13510,10 @@ export interface components {
             currency: string;
             /** Customer Name */
             customer_name?: string | null;
+            /** Fx On */
+            fx_on?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
             /**
              * Has Proof
              * @default false
@@ -13734,6 +13765,23 @@ export interface components {
             /** Subject */
             subject: string;
         };
+        /**
+         * PriceIn
+         * @description A set price in another currency (CR-01): never converted from the main price.
+         */
+        PriceIn: {
+            /** Currency */
+            currency: string;
+            /** Price Minor */
+            price_minor: number;
+        };
+        /** PriceOut */
+        PriceOut: {
+            /** Currency */
+            currency: string;
+            /** Price Minor */
+            price_minor: number;
+        };
         /** ProductIn */
         ProductIn: {
             /** Code */
@@ -13746,6 +13794,11 @@ export interface components {
             name: string;
             /** Price Minor */
             price_minor: number;
+            /**
+             * Prices
+             * @default []
+             */
+            prices: components["schemas"]["PriceIn"][];
         };
         /** ProductOut */
         ProductOut: {
@@ -13771,6 +13824,11 @@ export interface components {
             name: string;
             /** Price Minor */
             price_minor: number;
+            /**
+             * Prices
+             * @default []
+             */
+            prices: components["schemas"]["PriceOut"][];
         };
         /** ProductPatch */
         ProductPatch: {
@@ -13786,6 +13844,8 @@ export interface components {
             name?: string | null;
             /** Price Minor */
             price_minor?: number | null;
+            /** Prices */
+            prices?: components["schemas"]["PriceIn"][] | null;
         };
         /** ProductRef */
         ProductRef: {
@@ -14848,6 +14908,8 @@ export interface components {
         };
         /** SettingsOut */
         SettingsOut: {
+            /** Base Currency */
+            base_currency: string;
             /** Branding */
             branding: {
                 [key: string]: unknown;
@@ -14880,6 +14942,8 @@ export interface components {
          * @description Company settings. CRM rules (follow-up, duplicates, leakage) are /crm-rules.
          */
         SettingsPatch: {
+            /** Base Currency */
+            base_currency?: string | null;
             branding?: components["schemas"]["Branding"] | null;
             /** Default Country */
             default_country?: string | null;

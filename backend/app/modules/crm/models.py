@@ -647,6 +647,23 @@ class Product(TenantScoped, TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class ProductPrice(TenantScoped, TimestampMixin, Base):
+    """A product's set price in another currency (CR-01): never converted from the main one."""
+
+    __tablename__ = "product_prices"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_product_prices_tenant_id_id"),
+        UniqueConstraint(
+            "tenant_id", "product_id", "currency", name="uq_product_prices_product_currency"
+        ),
+        _fk("product_id", "products", "fk_product_prices_product_same_tenant", "CASCADE"),
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    currency: Mapped[str] = mapped_column(String(3))
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+
+
 class Deal(TenantScoped, TimestampMixin, Base):
     """One sale to one lead (person or organisation). Amount in minor units (rule 7)."""
 

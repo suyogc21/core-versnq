@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
@@ -9,6 +10,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -191,6 +193,23 @@ class Payment(TenantScoped, Base):
     reversed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     reverse_reason: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+    # CR-02: locked when the money arrives; the amount and currency above never change.
+    fx_rate: Mapped[Decimal | None] = mapped_column(Numeric(24, 10))  # 1 currency = x base
+    base_currency: Mapped[str | None] = mapped_column(String(3))
+    base_minor: Mapped[int | None] = mapped_column(BigInteger)
+    fx_on: Mapped[date | None] = mapped_column(Date)  # the day of the rate used
+
+
+class FxRate(Base):
+    """Public daily rates, units of `currency` per 1 USD (CR-02). Shared by every company: no
+    tenant_id, no row-level security; only the rates job writes it."""
+
+    __tablename__ = "fx_rates"
+
+    on_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    per_usd: Mapped[Decimal] = mapped_column(Numeric(24, 10))
+    source: Mapped[str] = mapped_column(String(20))
 
 
 class PaymentAllocation(TenantScoped, Base):

@@ -552,6 +552,11 @@ function Issued({ inv }: { inv: Invoice }) {
                   <span>{METHOD_LABEL[p.method] ?? p.method}</span>
                   <span className="text-muted-foreground">{day(p.paid_on)}</span>
                   {p.reference && <span className="text-muted-foreground">Ref {p.reference}</span>}
+                  {p.base_currency && p.base_currency !== p.currency && p.base_minor != null && (
+                    <span className="text-muted-foreground" title={`Rate locked from ${p.fx_on ? day(p.fx_on) : "the day it arrived"}`} data-fx>
+                      = {formatMoney(p.base_minor, p.base_currency)} (1 {p.currency} = {Number(p.fx_rate).toPrecision(6)} {p.base_currency})
+                    </span>
+                  )}
                   {p.status === "reversed" && <span className="text-red-700 dark:text-red-300">Reversed: {p.reverse_reason}</span>}
                   <span className="ms-auto flex items-center gap-1">
                     <Button size="sm" variant="ghost" className="h-7" onClick={() => openPdf("receipt", p.id).catch((e) => toast.error(e.message))}>

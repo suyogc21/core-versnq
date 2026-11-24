@@ -22,6 +22,7 @@ from app.modules.crm.models import (
     Pipeline,
     PipelineStage,
     Product,
+    ProductPrice,
 )
 from app.modules.crm.setup_router import (
     HEX,
@@ -108,6 +109,18 @@ class LostReasonPatch(BaseModel):
     is_active: bool | None = None
 
 
+class PriceIn(BaseModel):
+    """A set price in another currency (CR-01): never converted from the main price."""
+
+    currency: str = Field(pattern=r"^[A-Za-z]{3}$")
+    price_minor: int
+
+
+class PriceOut(BaseModel):
+    currency: str
+    price_minor: int
+
+
 class ProductOut(BaseModel):
     model_config = {"from_attributes": True}
     id: uuid.UUID
@@ -116,8 +129,12 @@ class ProductOut(BaseModel):
     description: str | None
     price_minor: int
     currency: str
+    prices: list[PriceOut] = []  # other currencies, by code
     is_active: bool
     created_at: datetime
+
+
+MAX_PRICES = 30
 
 
 class ProductIn(BaseModel):
@@ -126,6 +143,7 @@ class ProductIn(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     price_minor: int
     currency: str | None = Field(default=None, pattern=r"^[A-Za-z]{3}$")  # default: company's
+    prices: list[PriceIn] = Field(default=[], max_length=MAX_PRICES)
 
 
 class ProductPatch(BaseModel):
@@ -134,6 +152,7 @@ class ProductPatch(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     price_minor: int | None = None
     currency: str | None = Field(default=None, pattern=r"^[A-Za-z]{3}$")
+    prices: list[PriceIn] | None = Field(default=None, max_length=MAX_PRICES)  # the whole list
     is_active: bool | None = None
 
 
@@ -459,16 +478,63 @@ async def order_lost_reasons(body: OrderIn, db: CrmDb, actor: Configurer) -> lis
 
 
 # ---------- products ----------
+async def _out(db, products: list[Product]) -> list[ProductOut]:
+    ids = [p.id for p in products]
+    prices: dict[uuid.UUID, list[PriceOut]] = {}
+    if ids:
+        for row in (
+            await db.scalars(
+                select(ProductPrice)
+                .where(ProductPrice.product_id.in_(ids))
+                .order_by(ProductPrice.currency)
+            )
+        ).all():
+            prices.setdefault(row.product_id, []).append(
+                PriceOut(currency=row.currency, price_minor=row.price_minor)
+            )
+    return [
+        ProductOut.model_validate(p).model_copy(update={"prices": prices.get(p.id, [])})
+        for p in products
+    ]
+
+
+async def _set_prices(db, product: Product, items: list[PriceIn]) -> None:
+    """Replace the product's other-currency prices. One per currency, none in its main one."""
+    seen: dict[str, int] = {}
+    for item in items:
+        cur = money.currency(item.currency)
+        if cur == product.currency:
+            raise Invalid(f"{cur} is this product's main currency; change the main price instead")
+        if cur in seen:
+            raise Invalid(f"Two prices in {cur}")
+        seen[cur] = money.check_amount(item.price_minor, "Price")
+    for old in (
+        await db.scalars(select(ProductPrice).where(ProductPrice.product_id == product.id))
+    ).all():
+        await db.delete(old)
+    await db.flush()
+    db.add_all(
+        ProductPrice(tenant_id=product.tenant_id, product_id=product.id, currency=c, price_minor=v)
+        for c, v in seen.items()
+    )
+    await db.flush()
+
+
 @router.get("/products", response_model=list[ProductOut])
 async def list_products(
     db: CrmDb, _: ActiveUser, active: bool | None = None, currency: str | None = None
-) -> list[Product]:
+) -> list[ProductOut]:
+    """`currency`: products with a price in it (their main one, or a set price in it)."""
     q = select(Product)
     if active is not None:
         q = q.where(Product.is_active.is_(active))
     if currency:
-        q = q.where(Product.currency == currency.upper())
-    return list((await db.scalars(q.order_by(func.lower(Product.name)))).all())
+        cur = currency.upper()
+        q = q.where(
+            (Product.currency == cur)
+            | Product.id.in_(select(ProductPrice.product_id).where(ProductPrice.currency == cur))
+        )
+    return await _out(db, list((await db.scalars(q.order_by(func.lower(Product.name)))).all()))
 
 
 async def _code_free(db, code: str | None, own_id: uuid.UUID | None = None) -> str | None:
@@ -483,7 +549,7 @@ async def _code_free(db, code: str | None, own_id: uuid.UUID | None = None) -> s
 
 
 @router.post("/products", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
-async def create_product(body: ProductIn, db: CrmDb, actor: Configurer) -> Product:
+async def create_product(body: ProductIn, db: CrmDb, actor: Configurer) -> ProductOut:
     product = Product(
         tenant_id=actor.user.tenant_id,
         name=" ".join(body.name.split()),
@@ -494,20 +560,22 @@ async def create_product(body: ProductIn, db: CrmDb, actor: Configurer) -> Produ
     )
     db.add(product)
     await db.flush()
-    await audit(
-        db, actor, "product.created", "product", product.id, None, _snap(product, ProductOut)
-    )
+    await _set_prices(db, product, body.prices)
     await db.refresh(product)
-    return product
+    out = (await _out(db, [product]))[0]
+    await audit(
+        db, actor, "product.created", "product", product.id, None, out.model_dump(mode="json")
+    )
+    return out
 
 
 @router.patch("/products/{product_id}", response_model=ProductOut)
 async def update_product(
     product_id: uuid.UUID, body: ProductPatch, db: CrmDb, actor: Configurer
-) -> Product:
+) -> ProductOut:
     """Price changes apply to new deal lines only; existing lines keep their price."""
     product = await _get(db, Product, product_id, "Product")
-    before = _snap(product, ProductOut)
+    before = (await _out(db, [product]))[0].model_dump(mode="json")
     if body.name is not None:
         product.name = " ".join(body.name.split())
     if "code" in body.model_fields_set:
@@ -523,11 +591,20 @@ async def update_product(
     if body.is_active is not None:
         product.is_active = body.is_active
     await db.flush()
+    if body.prices is not None:
+        await _set_prices(db, product, body.prices)
+    elif body.currency is not None:  # a set price in the new main currency would be a twin
+        await db.execute(
+            ProductPrice.__table__.delete().where(
+                ProductPrice.product_id == product.id, ProductPrice.currency == product.currency
+            )
+        )
     await db.refresh(product)
+    out = (await _out(db, [product]))[0]
     await audit(
-        db, actor, "product.updated", "product", product.id, before, _snap(product, ProductOut)
+        db, actor, "product.updated", "product", product.id, before, out.model_dump(mode="json")
     )
-    return product
+    return out
 
 
 @router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)

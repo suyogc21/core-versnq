@@ -23,7 +23,7 @@ from app.modules.auth.deps import CurrentUser
 from app.modules.crm import customers as C
 from app.modules.crm import leads as L
 from app.modules.crm.models import Customer, Deal, DealProduct, Lead, Product, StoredFile
-from app.modules.money import calc
+from app.modules.money import calc, fx
 from app.modules.money.models import (
     BillingEntity,
     Installment,
@@ -535,6 +535,7 @@ async def apply_payment(
         recorded_by_user_id=actor.user.id if actor else None,
         status="ok",
     )
+    await fx.lock(db, payment)  # CR-02: the rate of the day the money arrived, for good
     db.add(payment)
     await db.flush()
     for inst, part in parts:
@@ -577,7 +578,15 @@ async def apply_payment(
         db,
         lead,
         "payment.received",
-        _payload(inv, payment_id=str(payment.id), amount_minor=amount, method=method),
+        _payload(
+            inv,
+            payment_id=str(payment.id),
+            amount_minor=amount,
+            method=method,
+            fx_rate=str(payment.fx_rate) if payment.fx_rate is not None else None,
+            base_currency=payment.base_currency,
+            base_minor=payment.base_minor,
+        ),
     )
     return payment
 

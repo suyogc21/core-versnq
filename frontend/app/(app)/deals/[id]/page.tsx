@@ -398,7 +398,7 @@ function LinesEditor({ deal, lines, onDone }: { deal: Deal; lines: DealLine[]; o
 
   function addProduct(id: string) {
     const p = (products.data ?? []).find((x) => x.id === id);
-    if (p) setRows([...rows, { key: crypto.randomUUID(), product_id: p.id, name: p.name, quantity: 1, unit_price_minor: p.price_minor, discount_minor: 0 }]);
+    if (p) setRows([...rows, { key: crypto.randomUUID(), product_id: p.id, name: p.name, quantity: 1, unit_price_minor: priceIn(p, deal.currency), discount_minor: 0 }]);
   }
 
   async function save() {
@@ -448,7 +448,7 @@ function LinesEditor({ deal, lines, onDone }: { deal: Deal; lines: DealLine[]; o
           <option value="">+ Product from catalogue…</option>
           {(products.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name} — {formatMoney(p.price_minor, p.currency)}
+              {p.name} — {formatMoney(priceIn(p, deal.currency), deal.currency)}
             </option>
           ))}
         </NativeSelect>
@@ -588,4 +588,9 @@ function WonCustomer({ leadId, dealId }: { leadId: string; dealId: string }) {
     );
   }
   return can("customers.create") && can("leads.edit") ? <MakeCustomerButton leadId={leadId} dealId={dealId} /> : null;
+}
+
+/** The product's price in the deal's currency: its main price or a set one (CR-01). */
+function priceIn(p: { price_minor: number; currency: string; prices?: { currency: string; price_minor: number }[] }, currency: string): number {
+  return p.currency === currency ? p.price_minor : (p.prices?.find((x) => x.currency === currency)?.price_minor ?? 0);
 }

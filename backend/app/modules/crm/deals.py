@@ -25,6 +25,7 @@ from app.modules.crm.models import (
     Pipeline,
     PipelineStage,
     Product,
+    ProductPrice,
 )
 from app.modules.teams.service import visible_user_ids
 from app.modules.users.models import User
@@ -285,10 +286,17 @@ async def set_lines(db: AsyncSession, deal: Deal, items: list[LineIn]) -> list[D
             product = await db.get(Product, item.product_id)
             if product is None:
                 raise Invalid("Choose a product from the catalogue")
-            if product.currency != deal.currency:
-                raise Invalid(
-                    f"{product.name} is priced in {product.currency}, not {deal.currency}"
+            if product.currency == deal.currency:
+                catalogue = product.price_minor
+            else:  # a set price in the deal's currency (CR-01); never converted
+                catalogue = await db.scalar(
+                    select(ProductPrice.price_minor).where(
+                        ProductPrice.product_id == product.id,
+                        ProductPrice.currency == deal.currency,
+                    )
                 )
+                if catalogue is None:
+                    raise Invalid(f"{product.name} has no {deal.currency} price")
         name = " ".join((item.name or (product.name if product else "")).split())
         if not name:
             raise Invalid("Each line needs a name")
@@ -296,7 +304,7 @@ async def set_lines(db: AsyncSession, deal: Deal, items: list[LineIn]) -> list[D
         if price is None:
             if product is None:
                 raise Invalid(f"Give a price for {name}")
-            price = product.price_minor
+            price = catalogue
         total = money.line_total(item.quantity, price, item.discount_minor)
         rows.append(
             DealProduct(

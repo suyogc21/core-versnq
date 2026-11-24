@@ -435,7 +435,10 @@ function Products() {
               {p.name}
               {p.code && <span className="ms-2 text-xs font-normal text-muted-foreground">{p.code}</span>}
             </button>
-            <span className="tabular-nums">{formatMoney(p.price_minor, p.currency)}</span>
+            <span className="text-end tabular-nums">
+              {formatMoney(p.price_minor, p.currency)}
+              {(p.prices ?? []).length > 0 && <span className="block text-xs text-muted-foreground">{(p.prices ?? []).map((x) => formatMoney(x.price_minor, x.currency)).join(" · ")}</span>}
+            </span>
             <Switch
               aria-label={`${p.name} switched on`}
               checked={p.is_active}
@@ -460,10 +463,18 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
   const [description, setDescription] = useState(product?.description ?? "");
   const [currency, setCurrency] = useState(product?.currency ?? settings.data?.default_currency ?? "USD");
   const [price, setPrice] = useState<number | null>(product?.price_minor ?? 0);
+  // CR-01: set prices in other currencies (never converted from the main one)
+  const [others, setOthers] = useState<{ key: string; currency: string; price_minor: number | null }[]>(
+    (product?.prices ?? []).map((x) => ({ key: x.currency, ...x })),
+  );
+  const setOther = (i: number, patch: Partial<(typeof others)[number]>) => setOthers(others.map((o, j) => (j === i ? { ...o, ...patch } : o)));
+  const codes = others.map((o) => o.currency);
+  const othersBad = others.some((o) => o.currency.length !== 3 || o.price_minor === null || o.currency === currency) || new Set(codes).size !== codes.length;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (price === null) return;
-    const body = { name: name.trim(), code: code.trim() || null, description: description.trim() || null, price_minor: price, currency };
+    if (price === null || othersBad) return;
+    const prices = others.map((o) => ({ currency: o.currency, price_minor: o.price_minor ?? 0 }));
+    const body = { name: name.trim(), code: code.trim() || null, description: description.trim() || null, price_minor: price, currency, prices };
     const ok = await save(
       async () =>
         product
@@ -503,6 +514,23 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
             {currency.length === 3 && <MoneyInput key={currency} id="pr-price" currency={currency} value={product?.price_minor ?? 0} onChange={setPrice} />}
           </div>
           <div className="space-y-1.5">
+            <Label>Prices in other currencies</Label>
+            <p className="text-xs text-muted-foreground">A set price per currency (e.g. AED, USD). Deals in that currency use it; nothing is converted.</p>
+            {others.map((o, i) => (
+              <div key={o.key} className="flex items-center gap-2">
+                <Input aria-label="Currency" className="w-20 uppercase" value={o.currency} maxLength={3} onChange={(e) => setOther(i, { currency: e.target.value.toUpperCase() })} />
+                {o.currency.length === 3 ? <MoneyInput key={o.currency} currency={o.currency} value={o.price_minor ?? 0} onChange={(v) => setOther(i, { price_minor: v })} /> : <span className="flex-1" />}
+                <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${o.currency || "price"}`} onClick={() => setOthers(others.filter((_, j) => j !== i))}>
+                  ×
+                </Button>
+              </div>
+            ))}
+            {othersBad && others.length > 0 && <p className="text-xs text-destructive">One price per currency, three-letter codes, not the main currency.</p>}
+            <Button type="button" size="sm" variant="outline" onClick={() => setOthers([...others, { key: crypto.randomUUID(), currency: "", price_minor: 0 }])}>
+              <Plus /> Add a currency
+            </Button>
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor="pr-desc">Description (optional)</Label>
             <Input id="pr-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
           </div>
@@ -515,7 +543,7 @@ function ProductDialog({ product, onClose }: { product: Product | null; onClose:
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!name.trim() || price === null || currency.length !== 3}>
+            <Button type="submit" disabled={!name.trim() || price === null || currency.length !== 3 || othersBad}>
               Save
             </Button>
           </DialogFooter>

@@ -333,6 +333,33 @@ function monthName(ym: string) {
   return new Date(`${ym}-01T00:00:00`).toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
 }
 
+/** Everything in the business currency (CR-02). Shown only when money is in more than one
+ * currency: collected at each payment's locked rate, the rest at today's rate. */
+function InBase({ m }: { m: { in_base: { currency: string; collected_minor: number; invoiced_minor: number; due_minor: number; overdue_minor: number; missing_rates: string[] }; invoiced: { currency: string }[]; collected: { currency: string }[]; due: { currency: string }[] } }) {
+  const b = m.in_base;
+  const all = new Set([...m.invoiced, ...m.collected, ...m.due].map((a) => a.currency));
+  if (all.size === 0 || (all.size === 1 && all.has(b.currency))) return null;
+  const items: [string, number][] = [
+    ["Invoiced", b.invoiced_minor],
+    ["Collected", b.collected_minor],
+    ["Due now", b.due_minor],
+    ["Overdue", b.overdue_minor],
+  ];
+  return (
+    <Card title={`All in ${b.currency}`} hint="Collected: at the rate locked on each payment the day it arrived. Invoiced and due: at today's rate.">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-in-base>
+        {items.map(([label, v]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{formatMoney(v, b.currency)}</dd>
+          </div>
+        ))}
+      </dl>
+      {b.missing_rates.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Not included yet (no exchange rate): {b.missing_rates.join(", ")}.</p>}
+    </Card>
+  );
+}
+
 function Money({ q }: { q: PeriodQuery }) {
   const d = useMoneyDashboard(q);
   if (!d.data) return <p className="text-muted-foreground">{d.isError ? d.error.message : "Loading…"}</p>;
@@ -347,6 +374,7 @@ function Money({ q }: { q: PeriodQuery }) {
         <Tile label="Due in the next 30 days" value={amounts(m.due_next_30_days, "Nothing")} hint={`${m.installments_next_30_days} installments`} />
         <Tile label="Invoices issued" value={m.invoices_issued} />
       </Grid>
+      <InBase m={m} />
       {m.aging.map((r) => (
         <Card key={`${r.entity_id}${r.currency}`} title={`Overdue by how late · ${r.entity_name} · ${r.currency}`}>
           <Bars items={Object.entries(r.buckets).map(([k, v]) => ({ label: `${k.replace("-", "–")} days`, value: v, text: formatMoney(v, r.currency), tone: "bg-red-400/70", href: "/money?tab=aging" }))} />

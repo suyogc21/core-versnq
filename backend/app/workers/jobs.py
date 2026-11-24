@@ -316,3 +316,20 @@ async def lead_ads_job(ctx) -> int:
         async with tenant_session(t) as db:
             done += await retry_pending(db)
     return done
+
+
+async def fx_rates_job(ctx) -> dict:
+    """Every hour: the latest exchange rates, then rates locked onto payments still waiting
+    for one (CR-02). A failed fetch is retried the next hour; payments are never blocked."""
+    import logging
+
+    import httpx
+
+    from app.modules.crm.automation import _active_tenants
+    from app.modules.money import fx
+
+    try:
+        return await fx.refresh_and_fill(await _active_tenants())
+    except httpx.HTTPError as e:
+        logging.getLogger(__name__).warning("fx rates: %s", e)
+        return {"error": str(e)[:200]}

@@ -32,6 +32,7 @@ from app.modules.crm.models import (
     PipelineStage,
     Task,
 )
+from app.modules.money import fx
 from app.modules.money.calc import AGING, aging_bucket
 from app.modules.money.models import BillingEntity, Installment, Invoice, Payment
 from app.modules.users.models import User
@@ -658,4 +659,57 @@ async def money(db: AsyncSession, visible, p: Period, today: date) -> dict:
             }
             for (cid, cur), amount in top
         ],
+        "in_base": await _in_base(db, visible, p, today, invoiced, due, overdue),
+    }
+
+
+async def _in_base(db, visible, p: Period, today: date, invoiced, due, overdue) -> dict:
+    """The one-currency business view (CR-02). Collected money: the values locked on each
+    payment the day it arrived. Money not yet received: at today's rate. Currencies with no
+    rate are left out and listed."""
+    base = await fx.base_currency(db)
+    in_period = (
+        visible,
+        Payment.status == "ok",
+        Payment.paid_on >= p.start_day,
+        Payment.paid_on < p.end_day,
+    )
+    collected = await db.scalar(
+        select(func.sum(Payment.base_minor))
+        .join(Lead, Lead.id == Payment.lead_id)
+        .where(*in_period, Payment.base_currency == base)
+    )
+    missing = set(
+        (
+            await db.scalars(
+                select(Payment.currency)
+                .join(Lead, Lead.id == Payment.lead_id)
+                .where(
+                    *in_period,
+                    or_(Payment.base_minor.is_(None), Payment.base_currency != base),
+                )
+                .distinct()
+            )
+        ).all()
+    )
+    rates: dict[str, tuple] = {}
+
+    async def at_today(totals) -> int:
+        out = 0
+        for cur, minor in totals:
+            if cur not in rates:
+                rates[cur] = await fx.rate(db, cur, base, today)
+            if rates[cur] is None:
+                missing.add(cur)
+            elif minor:
+                out += fx.convert(int(minor), cur, base, rates[cur][0])
+        return out
+
+    return {
+        "currency": base,
+        "collected_minor": int(collected or 0),
+        "invoiced_minor": await at_today((c, v) for c, _, v in invoiced),
+        "due_minor": await at_today(due.items()),
+        "overdue_minor": await at_today(overdue.items()),
+        "missing_rates": sorted(missing),
     }

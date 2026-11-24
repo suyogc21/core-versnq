@@ -10146,6 +10146,48 @@
         "title": "ImportRow",
         "type": "object"
       },
+      "InBase": {
+        "description": "Everything in the business currency (CR-02): collected at the locked rates, the rest\nat today's rate; `missing_rates`: currencies left out for want of a rate.",
+        "properties": {
+          "collected_minor": {
+            "title": "Collected Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "due_minor": {
+            "title": "Due Minor",
+            "type": "integer"
+          },
+          "invoiced_minor": {
+            "title": "Invoiced Minor",
+            "type": "integer"
+          },
+          "missing_rates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Rates",
+            "type": "array"
+          },
+          "overdue_minor": {
+            "title": "Overdue Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "collected_minor",
+          "invoiced_minor",
+          "due_minor",
+          "overdue_minor",
+          "missing_rates"
+        ],
+        "title": "InBase",
+        "type": "object"
+      },
       "InboxCounts": {
         "properties": {
           "mine_unread": {
@@ -14974,6 +15016,9 @@
             "title": "Due Next 30 Days",
             "type": "array"
           },
+          "in_base": {
+            "$ref": "#/components/schemas/InBase"
+          },
           "installments_next_30_days": {
             "title": "Installments Next 30 Days",
             "type": "integer"
@@ -15015,7 +15060,8 @@
           "aging",
           "by_method",
           "by_entity",
-          "top_overdue"
+          "top_overdue",
+          "in_base"
         ],
         "title": "MoneyNumbers",
         "type": "object"
@@ -16665,6 +16711,28 @@
             "title": "Amount Minor",
             "type": "integer"
           },
+          "base_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Currency"
+          },
+          "base_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Minor"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -16684,6 +16752,29 @@
               }
             ],
             "title": "Customer Name"
+          },
+          "fx_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx On"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
           },
           "has_proof": {
             "default": false,
@@ -17352,6 +17443,44 @@
         "title": "PreviewOut",
         "type": "object"
       },
+      "PriceIn": {
+        "description": "A set price in another currency (CR-01): never converted from the main price.",
+        "properties": {
+          "currency": {
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "price_minor": {
+            "title": "Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "price_minor"
+        ],
+        "title": "PriceIn",
+        "type": "object"
+      },
+      "PriceOut": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "price_minor": {
+            "title": "Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "price_minor"
+        ],
+        "title": "PriceOut",
+        "type": "object"
+      },
       "ProductIn": {
         "properties": {
           "code": {
@@ -17399,6 +17528,15 @@
           "price_minor": {
             "title": "Price Minor",
             "type": "integer"
+          },
+          "prices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PriceIn"
+            },
+            "maxItems": 30,
+            "title": "Prices",
+            "type": "array"
           }
         },
         "required": [
@@ -17457,6 +17595,14 @@
           "price_minor": {
             "title": "Price Minor",
             "type": "integer"
+          },
+          "prices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PriceOut"
+            },
+            "title": "Prices",
+            "type": "array"
           }
         },
         "required": [
@@ -17544,6 +17690,21 @@
               }
             ],
             "title": "Price Minor"
+          },
+          "prices": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceIn"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices"
           }
         },
         "title": "ProductPatch",
@@ -20555,6 +20716,10 @@
       },
       "SettingsOut": {
         "properties": {
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
           "branding": {
             "additionalProperties": true,
             "title": "Branding",
@@ -20615,6 +20780,7 @@
           "locale",
           "default_country",
           "default_currency",
+          "base_currency",
           "branding",
           "follow_up_required",
           "duplicate_policy",
@@ -20629,6 +20795,18 @@
         "additionalProperties": false,
         "description": "Company settings. CRM rules (follow-up, duplicates, leakage) are /crm-rules.",
         "properties": {
+          "base_currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Currency"
+          },
           "branding": {
             "anyOf": [
               {
@@ -48182,6 +48360,7 @@
     },
     "/api/v1/products": {
       "get": {
+        "description": "`currency`: products with a price in it (their main one, or a set price in it).",
         "operationId": "deal setup-list_products",
         "parameters": [
           {

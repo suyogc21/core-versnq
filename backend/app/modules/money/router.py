@@ -4,6 +4,7 @@ public gateway webhooks. Every amount is an integer in minor units (rule 7)."""
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -640,6 +641,11 @@ class PaymentOut(BaseModel):
     invoice_number: str | None = None
     customer_name: str | None = None
     created_at: datetime
+    # CR-02: locked the day the money arrived (empty until a rate is known)
+    fx_rate: Decimal | None = None
+    base_currency: str | None = None
+    base_minor: int | None = None
+    fx_on: date | None = None
 
 
 class PaymentLinkOut(BaseModel):

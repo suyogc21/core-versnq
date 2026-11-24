@@ -30,6 +30,8 @@ class TenantSettings(TimestampMixin, Base):
     default_currency: Mapped[str] = mapped_column(
         String(3), default="USD"
     )  # ISO 4217, new pipelines
+    # CR-02: the business currency for the one-currency view (None: default_currency)
+    base_currency: Mapped[str | None] = mapped_column(String(3))
     branding: Mapped[dict] = mapped_column(JSONB, default=dict)
     # sequences (step 9a): quiet hours, sending days (0 = Monday) and the daily email cap
     engage: Mapped[dict] = mapped_column(

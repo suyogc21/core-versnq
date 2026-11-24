@@ -8,6 +8,7 @@ from app.core.modules import MODULES, module_states
 from app.core.validators import valid_timezone
 from app.modules.audit.models import record
 from app.modules.auth.deps import ActiveUser, CurrentUser, TenantDb, require
+from app.modules.money import fx
 from app.modules.settings.models import TenantSettings
 from app.platform.packs import LABEL_KEYS
 
@@ -30,6 +31,7 @@ class SettingsOut(BaseModel):
     locale: str
     default_country: str
     default_currency: str
+    base_currency: str  # CR-02: the one-currency business view
     branding: dict
     follow_up_required: bool
     duplicate_policy: str
@@ -48,6 +50,7 @@ class SettingsPatch(BaseModel):
     locale: str | None = Field(default=None, pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
     default_country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
     default_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    base_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     branding: Branding | None = None
 
     _tz = field_validator("timezone")(lambda v: v if v is None else valid_timezone(v))
@@ -76,6 +79,7 @@ def _out(s: TenantSettings) -> SettingsOut:
         locale=s.locale,
         default_country=s.default_country,
         default_currency=s.default_currency,
+        base_currency=s.base_currency or s.default_currency,
         branding=s.branding,
         follow_up_required=s.follow_up_required,
         duplicate_policy=s.duplicate_policy,
@@ -108,6 +112,12 @@ async def update_settings(
         value = getattr(body, field)
         if value is not None:
             setattr(s, field, value)
+    if body.base_currency is not None:
+        new_base = money.currency(body.base_currency)
+        if new_base != (s.base_currency or s.default_currency):
+            s.base_currency = new_base
+            await db.flush()
+            await fx.fill(db)  # past payments: the same days' rates, in the new currency
     after = _out(s).model_dump()
     await record(
         db,
