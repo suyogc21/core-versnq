@@ -1,8 +1,15 @@
 # ZOC on Versnq Core: what's ready, what we build, what's separate
 
-For: Maran and the ZOC team. Prepared by Versnq, 23 Nov 2026. Source: "ZOC Business Workflow" (13 pages).
+For: Maran and the ZOC team. Prepared by Versnq, 23 Nov 2026; updated 24 Nov 2026. Source: "ZOC Business Workflow" (13 pages).
 
 No prices in this version. Each item to be built is a **change request (CR)**. It is priced and agreed with ZOC before we start it.
+
+## Where we are (24 Nov 2026)
+
+- **Done and live:** CR-01 course prices per currency, and CR-02 the exchange rate locked on each payment with an "All in USD" view on the Money dashboard.
+- **Next, in this order:** CR-03 quotations → CR-04 registration form → CR-07 refunds and failed-link alerts → CR-09 EMI reminder with a payment link → CR-08 WhatsApp alerts to reps → CR-10 sales targets.
+- **On hold:** CR-05 welcome letter and ID card (to decide with ZOC).
+- **Not chosen yet:** CR-06 Nomod, CR-11 to CR-14, and everything in Phases 4–7.
 
 ## How to read this
 
@@ -14,6 +21,8 @@ No prices in this version. Each item to be built is a **change request (CR)**. I
 | **Connect** | We don't rebuild it. We connect Core to the tool ZOC already uses. |
 | **Service** | Not the CRM. A separate service (websites, SEO, social), planned on its own. |
 | **Later** | Agreed as an idea, not committed in this plan. |
+
+For change requests, the Status column shows: **Done** (built, tested and live), **Next** (chosen; built in the order shown), **On hold** (to decide with ZOC), **Not yet** (not chosen yet).
 
 ## Phase 0: Setup and moving off Google Sheets (first step after the demo)
 
@@ -83,24 +92,24 @@ No prices in this version. Each item to be built is a **change request (CR)**. I
 
 ## Phase 3: To build: CRM change requests
 
-The lead-to-cash flow on pages 6–10 of ZOC's document. Ordered as we would build them.
+The lead-to-cash flow on pages 6–10 of ZOC's document.
 
-| CR | What it does | From ZOC's document |
-|---|---|---|
-| CR-01 | **Course prices per currency**: one course with a set price in AED, INR, CAD and USD (not converted) | p. 8, 9 |
-| CR-02 | **Exchange rate locked on each payment**: the rate is fetched daily and saved on the payment the day the money arrives; reports show each currency plus a USD business view | p. 1, 9 |
-| CR-03 | **Quotations**: a quote from the deal, sent to the client, accepted, then turned into an invoice | p. 1, 5 |
-| CR-04 | **Registration form on deal close**: a form template per sales role is sent as a one-time link; when it's filled in, the customer and the course enrollment are created | p. 6, 9 |
-| CR-05 | **Welcome letter and ID card** made by themselves when the customer is created | p. 5 |
-| CR-06 | **Nomod payment links** (beside Stripe), with the admin choosing which gateway serves which currency | p. 6, 10 |
-| CR-07 | **Refunds** (Accounts role) and failed or expired payment links alerting the rep | p. 9, 10 |
-| CR-08 | **WhatsApp alerts to reps and the manager** (new lead assigned, no follow-up in 24 hours, payment received or failed) | p. 10 |
-| CR-09 | **EMI reminder with a payment link** on WhatsApp, 3 days before the due date | p. 10 |
-| CR-10 | **Sales targets**: daily activity and sales targets per rep, progress on the dashboard | p. 1, 2 |
-| CR-11 | **Commission and bonus** calculated from collected payments | p. 1, 2 |
-| CR-12 | **Old-lead re-engagement**: automatic email/WhatsApp touch-base for cold leads, at onboarding and after the service is done | p. 1, 2 |
-| CR-13 | **Contact sync to the phone**: Core's contacts appear in the phone's contacts through the app, so Google Contacts isn't needed | p. 1, 11 |
-| CR-14 | **Lead-loss report**: where leads drop (by source, stage and reason), as the base for AI red flags later | p. 2 |
+| CR | What it does | From ZOC's document | Status |
+|---|---|---|---|
+| CR-01 | **Course prices per currency**: one course with a set price in AED, INR, CAD and USD (not converted) | p. 8, 9 | Done (live 24 Nov) |
+| CR-02 | **Exchange rate locked on each payment**: the rate is fetched every hour and saved on the payment the day the money arrives; the Money dashboard shows each currency plus an "All in USD" view | p. 1, 9 | Done (live 24 Nov) |
+| CR-03 | **Quotations**: a quote from the deal, sent to the client, accepted, then turned into an invoice | p. 1, 5 | Next (1) |
+| CR-04 | **Registration form on deal close**: a form template per sales role is sent as a one-time link; when it's filled in, the customer and the course enrollment are created | p. 6, 9 | Next (2) |
+| CR-05 | **Welcome letter and ID card** made by themselves when the customer is created | p. 5 | On hold |
+| CR-06 | **Nomod payment links** (beside Stripe), with the admin choosing which gateway serves which currency | p. 6, 10 | Not yet |
+| CR-07 | **Refunds** (Accounts role) and failed or expired payment links alerting the rep | p. 9, 10 | Next (3) |
+| CR-08 | **WhatsApp alerts to reps and the manager** (new lead assigned, no follow-up in 24 hours, payment received or failed) | p. 10 | Next (5) |
+| CR-09 | **EMI reminder with a payment link** on WhatsApp, 3 days before the due date | p. 10 | Next (4) |
+| CR-10 | **Sales targets**: daily activity and sales targets per rep, progress on the dashboard | p. 1, 2 | Next (6) |
+| CR-11 | **Commission and bonus** calculated from collected payments | p. 1, 2 | Not yet |
+| CR-12 | **Old-lead re-engagement**: automatic email/WhatsApp touch-base for cold leads, at onboarding and after the service is done | p. 1, 2 | Not yet |
+| CR-13 | **Contact sync to the phone**: Core's contacts appear in the phone's contacts through the app, so Google Contacts isn't needed | p. 1, 11 | Not yet |
+| CR-14 | **Lead-loss report**: where leads drop (by source, stage and reason), as the base for AI red flags later | p. 2 | Not yet |
 
 ## Phase 4: Connect (we don't rebuild these)
 
@@ -155,8 +164,9 @@ ZOC today: 6–7 websites on WordPress, written and updated by hand, each with i
 |---|---|
 | Phase 0: setup and import | About 1 week after ZOC's data arrives |
 | Phase 2: switch-ons | Days each, once ZOC's account is ready (Meta verification for WhatsApp can take 1–3 weeks on Meta's side) |
-| Phase 3: CR-01 to CR-09 (lead to cash) | 4–6 weeks |
-| Phase 3: CR-10 to CR-14 | 3–4 weeks |
+| Phase 3: CR-01, CR-02 | Done (24 Nov) |
+| Phase 3: next six (CR-03, 04, 07, 09, 08, 10) | About 5–6 weeks |
+| Phase 3: the rest, once chosen | 1–2 weeks each |
 | Phase 4: accounting export, Zoho Learn, enrichment | 1–2 weeks each |
 | Phase 5: AI | 4–6 weeks |
 | Phase 6: websites | Audit 1–2 weeks, then about 1–2 weeks per site |
@@ -166,7 +176,7 @@ ZOC today: 6–7 websites on WordPress, written and updated by hand, each with i
 
 1. Demo → Phase 0 setup → ZOC's team uses Phase 1.
 2. Phase 2 switch-ons as ZOC's accounts are ready (Stripe and WhatsApp first).
-3. Phase 3 CRs in order: CR-01 to CR-09 first (lead to cash), then CR-10 to CR-14.
+3. Phase 3: CR-01 and CR-02 are done. Next: CR-03 → CR-04 → CR-07 → CR-09 → CR-08 → CR-10. CR-05 is on hold; the others when chosen.
 4. Phase 4 connections and Phase 5 AI.
 5. Phase 6 websites can run alongside, as a separate service.
 6. Phase 7 once ZOC's own setup is stable.
