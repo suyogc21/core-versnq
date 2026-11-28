@@ -61,7 +61,9 @@ async def create_link(
         raise Invalid("This invoice is set to be paid directly, not by a link")
     account = await account_for(db, inv.entity_id)
     if account is None:
-        raise Invalid("Connect Razorpay or Stripe for this billing entity in Settings → Money")
+        raise Invalid(
+            "Connect Razorpay, Stripe or Nomod for this billing entity in Settings → Money"
+        )
     inst = None
     if installment_id:
         inst = await db.scalar(
@@ -234,12 +236,48 @@ async def handle_webhook(
     if event_id is None:
         return "duplicate"
     event = await db.get(GatewayEvent, event_id)
-    if hook.paid is None:
-        event.result = "ignored"
-    else:
+    if hook.paid is not None:
         event.result, event.detail = await apply_paid(db, account, hook.paid)
+    elif hook.check_open is not None:
+        event.result, event.detail = await _settle_open(db, account, *hook.check_open)
+    else:
+        event.result = "ignored"
     await db.flush()
     return event.result
+
+
+async def _settle_open(
+    db: AsyncSession, account: GatewayAccount, currency: str, amount: int
+) -> tuple[str, str | None]:
+    """The gateway said "paid" without naming the link (Nomod): ask it about this account's open
+    links for that currency and amount. A payment that matches no open link is left for the
+    nightly check, which also catches a wrong amount and flags it."""
+    open_links = (
+        await db.scalars(
+            select(PaymentLink)
+            .where(
+                PaymentLink.gateway_account_id == account.id,
+                PaymentLink.status == "active",
+                PaymentLink.currency == currency,
+                PaymentLink.amount_minor == amount,
+            )
+            .order_by(PaymentLink.created_at)
+            .limit(50)
+        )
+    ).all()
+    gw = G.gateway(keys(account))
+    results = []
+    for link in open_links:
+        try:
+            paid = await gw.lookup(link.gateway_link_id)
+        except (G.GatewayError, ValueError, OSError):
+            continue
+        if paid is not None:
+            results.append(await apply_paid(db, account, paid))
+    if not results:
+        return "ignored", "no open link shows this payment yet"
+    applied = [r for r in results if r[0] == "applied"]
+    return (applied or results)[0]
 
 
 async def check_open_links(db: AsyncSession) -> int:

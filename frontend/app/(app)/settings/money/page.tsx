@@ -364,11 +364,18 @@ function TaxForm({ rate, onDone }: { rate?: TaxRate; onDone: () => void }) {
 }
 
 // ---------- gateways ----------
+type GatewayName = "razorpay" | "stripe" | "nomod";
+const GATEWAY_INFO: Record<GatewayName, { name: string; events: string }> = {
+  razorpay: { name: "Razorpay", events: "payment_link.paid" },
+  stripe: { name: "Stripe", events: "checkout.session.completed" },
+  nomod: { name: "Nomod", events: "charge.* (Settings → Apps & APIs → Webhooks)" },
+};
+
 function Gateways() {
   const save = useSave();
   const entities = useEntities();
   const gateways = useGateways();
-  const [form, setForm] = useState({ entity_id: "", gateway: "razorpay" as "razorpay" | "stripe", key_id: "", secret: "", webhook_secret: "", mode: "test" as "test" | "live" });
+  const [form, setForm] = useState({ entity_id: "", gateway: "razorpay" as GatewayName, key_id: "", secret: "", webhook_secret: "", mode: "test" as "test" | "live" });
   const entityName = (id: string) => entities.data?.find((e) => e.id === id)?.name ?? "";
   return (
     <div className="space-y-4">
@@ -385,14 +392,14 @@ function Gateways() {
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground">Webhook address to paste into {g.gateway === "razorpay" ? "Razorpay" : "Stripe"}:</span>
+            <span className="text-muted-foreground">Webhook address to paste into {GATEWAY_INFO[g.gateway as GatewayName]?.name ?? g.gateway}:</span>
             <code className="truncate rounded bg-muted px-1.5 py-0.5">{g.webhook_url}</code>
             <Button size="icon" variant="ghost" className="size-6" aria-label="Copy webhook address" onClick={() => navigator.clipboard?.writeText(g.webhook_url).then(() => toast.success("Copied"))}>
               <Copy />
             </Button>
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Events to send: {g.gateway === "razorpay" ? "payment_link.paid" : "checkout.session.completed"}.
+            Events to send: {GATEWAY_INFO[g.gateway as GatewayName]?.events}.
           </p>
           {g.is_active && (
             <div className="flex gap-2">
@@ -427,9 +434,10 @@ function Gateways() {
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Gateway</Label>
-            <NativeSelect value={form.gateway} onChange={(e) => setForm({ ...form, gateway: e.target.value as "razorpay" | "stripe" })}>
+            <NativeSelect value={form.gateway} onChange={(e) => setForm({ ...form, gateway: e.target.value as GatewayName })}>
               <option value="razorpay">Razorpay (India)</option>
               <option value="stripe">Stripe (UAE, US and others)</option>
+              <option value="nomod">Nomod (UAE: AED, USD, EUR, GBP, SAR)</option>
             </NativeSelect>
           </div>
           {form.gateway === "razorpay" && (
@@ -439,12 +447,12 @@ function Gateways() {
             </div>
           )}
           <div className="space-y-1">
-            <Label className="text-xs">{form.gateway === "razorpay" ? "Key secret" : "Secret key"}</Label>
+            <Label className="text-xs">{form.gateway === "razorpay" ? "Key secret" : form.gateway === "nomod" ? "API key" : "Secret key"}</Label>
             <PasswordInput autoComplete="off" value={form.secret} onChange={(e) => setForm({ ...form, secret: e.target.value })} placeholder={form.gateway === "stripe" ? "sk_test_…" : ""} />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Webhook secret</Label>
-            <PasswordInput autoComplete="off" value={form.webhook_secret} onChange={(e) => setForm({ ...form, webhook_secret: e.target.value })} />
+            <PasswordInput autoComplete="off" value={form.webhook_secret} onChange={(e) => setForm({ ...form, webhook_secret: e.target.value })} placeholder={form.gateway === "nomod" ? "whsec_…" : ""} />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Mode</Label>

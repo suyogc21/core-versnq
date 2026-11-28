@@ -8,20 +8,29 @@ signed webhooks and, nightly, asks about links still open (in case a webhook was
   (`X-Razorpay-Signature`), event id in `X-Razorpay-Event-Id`.
 - Stripe: a Price plus a Payment Link limited to one completed payment; webhook
   `checkout.session.completed`, signed `Stripe-Signature: t=…,v1=…` over "t.body", 5-minute window.
+- Nomod (CR-06, UAE): Links API with decimal-string amounts; AED, USD, EUR, GBP, SAR only.
+  Webhooks are signed the Svix way (`svix-id`, `svix-timestamp`, `svix-signature: v1,<base64>`
+  over "id.timestamp.body", key = base64 after `whsec_`, 5-minute window). A `charge.completed`
+  webhook does not name the link, so Core asks Nomod for the charges of its open links
+  (`GET /charges?link_id=`). Built from Nomod's docs; not yet tried live.
 """
 
+import base64
 import hashlib
 import hmac
 import json
 import time
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 
 import httpx
 
 from app.core.errors import Invalid
+from app.core.money import EXPONENT
 
 TIMEOUT = httpx.Timeout(15.0)
 STRIPE_TOLERANCE_S = 300
+NOMOD_CURRENCIES = ("AED", "USD", "EUR", "GBP", "SAR")
 
 
 @dataclass(frozen=True)
@@ -55,6 +64,9 @@ class Webhook:
     event_type: str
     payload: dict
     paid: Paid | None  # None: an event we do not act on
+    # The gateway says something was paid but not which link (Nomod): ask about open links
+    # in this currency and amount.
+    check_open: tuple[str, int] | None = None
 
 
 class GatewayError(Invalid):
@@ -260,8 +272,132 @@ class Stripe:
         return Webhook(event_id=data["id"], event_type=event_type, payload=data, paid=paid)
 
 
-GATEWAYS = {"razorpay": Razorpay, "stripe": Stripe}
+# ---------- Nomod ----------
+def to_minor(amount: str | int | float, currency: str) -> int:
+    """Nomod's decimal string ("2999.00", "78.860") to exact minor units; refuses anything
+    finer than the currency allows."""
+    try:
+        value = Decimal(str(amount)) * (10 ** EXPONENT[currency])
+    except (InvalidOperation, KeyError):
+        raise GatewayError(f"Could not read the amount {amount!r} {currency}") from None
+    if value != value.to_integral_value():
+        raise GatewayError(f"The amount {amount} {currency} is finer than the currency allows")
+    return int(value)
 
 
-def gateway(keys: Keys) -> Razorpay | Stripe:
+def to_decimal(amount_minor: int, currency: str) -> str:
+    exp = EXPONENT[currency]
+    return str(Decimal(amount_minor).scaleb(-exp).quantize(Decimal(1).scaleb(-exp)))
+
+
+class Nomod:
+    BASE = "https://api.nomod.com/v1"
+
+    def __init__(self, keys: Keys):
+        self.keys = keys
+        self.headers = {"X-API-KEY": keys.secret}
+
+    async def check(self) -> None:
+        async with _client() as c:
+            r = await c.get(f"{self.BASE}/charges", params={"page_size": 1}, headers=self.headers)
+        if r.status_code != 200:
+            raise _fail(r, "Nomod did not accept this API key")
+
+    async def create(
+        self, *, amount: int, currency: str, description: str, reference: str, customer: dict
+    ) -> NewLink:
+        if currency not in NOMOD_CURRENCIES:
+            raise GatewayError(
+                f"Nomod doesn't take {currency} (only {', '.join(NOMOD_CURRENCIES)}). "
+                "Connect Razorpay or Stripe to this billing entity instead."
+            )
+        body = {
+            "currency": currency,
+            "items": [
+                {"name": description[:100], "amount": to_decimal(amount, currency), "quantity": 1}
+            ],  # fmt: skip
+            "title": reference[:50],
+            "note": description[:280],
+            # The customer pays exactly the amount due: no tip, fee or pay-later on top.
+            "allow_tip": False,
+            "allow_service_fee": False,
+            "allow_tabby": False,
+            "allow_tamara": False,
+            "shipping_address_required": False,
+        }
+        async with _client() as c:
+            r = await c.post(f"{self.BASE}/links", json=body, headers=self.headers)
+        if r.status_code not in (200, 201):
+            raise _fail(r, "Nomod could not create the link")
+        data = r.json()
+        return NewLink(link_id=data["id"], url=data["url"])
+
+    async def cancel(self, link_id: str) -> None:
+        async with _client() as c:
+            r = await c.delete(f"{self.BASE}/links/{link_id}/delete", headers=self.headers)
+        if r.status_code not in (200, 204, 400, 404):  # 400 / 404: already archived or gone
+            raise _fail(r, "Nomod could not archive the link")
+
+    async def lookup(self, link_id: str) -> Paid | None:
+        async with _client() as c:
+            r = await c.get(
+                f"{self.BASE}/charges", params={"link_id": link_id}, headers=self.headers
+            )
+        if r.status_code != 200:
+            raise _fail(r, "Nomod could not look up the link")
+        charge = next((x for x in r.json().get("results") or [] if x.get("status") == "paid"), None)
+        if charge is None:
+            return None
+        currency = charge["currency"].upper()
+        return Paid(
+            event_id=f"lookup:{charge['id']}",
+            link_id=link_id,
+            payment_id=str(charge["id"]),
+            amount_minor=_nomod_amount(charge, currency),
+            currency=currency,
+        )
+
+    def webhook(self, headers: dict, body: bytes) -> Webhook:
+        msg_id = headers.get("svix-id", "")
+        stamp = headers.get("svix-timestamp", "")
+        sigs = headers.get("svix-signature", "")
+        secret = self.keys.webhook_secret
+        try:
+            key = base64.b64decode(secret.removeprefix("whsec_"), validate=True)
+        except ValueError:
+            raise GatewayError("The webhook signing secret is not in Nomod's format") from None
+        signed = f"{msg_id}.{stamp}.".encode() + body
+        good = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest()).decode()
+        given = [s.split(",", 1)[1] for s in sigs.split() if s.startswith("v1,")]
+        if not (msg_id and stamp.isdigit() and any(hmac.compare_digest(g, good) for g in given)):
+            raise GatewayError("Bad signature")
+        if abs(time.time() - int(stamp)) > STRIPE_TOLERANCE_S:
+            raise GatewayError("The webhook is too old")
+        data = json.loads(body)
+        event_type = data.get("type", "")
+        event_id = data.get("eventId") or msg_id
+        check = None
+        obj = data.get("data") or {}
+        if event_type == "charge.completed" and obj.get("status") == "paid":
+            currency = obj["currency"].upper()
+            check = (currency, _nomod_amount(obj, currency))
+        return Webhook(event_id=event_id, event_type=event_type, payload=data, paid=None,
+                       check_open=check)  # fmt: skip
+
+
+def _nomod_amount(charge: dict, currency: str) -> int:
+    """What the customer paid towards the link: the total less any tip or service fee (both
+    are switched off on our links, so normally the total). Webhooks use camelCase."""
+    fee = charge.get("service_fee", charge.get("serviceFee")) or 0
+    return (
+        to_minor(charge["total"], currency)
+        - to_minor(fee, currency)
+        - to_minor(charge.get("tip") or 0, currency)
+    )
+
+
+GATEWAYS = {"razorpay": Razorpay, "stripe": Stripe, "nomod": Nomod}
+
+
+def gateway(keys: Keys) -> Razorpay | Stripe | Nomod:
     return GATEWAYS[keys.gateway](keys)

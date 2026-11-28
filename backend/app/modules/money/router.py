@@ -336,7 +336,7 @@ async def update_tax_rate(rate_id: uuid.UUID, body: TaxPatch, db: MoneyDb, actor
 # ---------- settings: gateways ----------
 class GatewayIn(BaseModel):
     entity_id: uuid.UUID
-    gateway: Literal["razorpay", "stripe"]
+    gateway: Literal["razorpay", "stripe", "nomod"]
     key_id: str | None = Field(default=None, max_length=200)
     secret: str = Field(min_length=8, max_length=300)
     webhook_secret: str = Field(min_length=8, max_length=300)
@@ -1455,7 +1455,7 @@ async def aging(db: MoneyDb, actor: ActiveUser):
 # ---------- public: gateway webhooks ----------
 @public.post("/{gateway_name}/{account_id}")
 async def gateway_webhook(
-    gateway_name: Literal["razorpay", "stripe"],
+    gateway_name: Literal["razorpay", "stripe", "nomod"],
     account_id: uuid.UUID,
     request: Request,
     ws: WorkspaceDep,

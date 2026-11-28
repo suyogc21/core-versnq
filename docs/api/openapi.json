@@ -9572,7 +9572,8 @@
           "gateway": {
             "enum": [
               "razorpay",
-              "stripe"
+              "stripe",
+              "nomod"
             ],
             "title": "Gateway",
             "type": "string"
@@ -56779,7 +56780,8 @@
             "schema": {
               "enum": [
                 "razorpay",
-                "stripe"
+                "stripe",
+                "nomod"
               ],
               "title": "Gateway Name",
               "type": "string"

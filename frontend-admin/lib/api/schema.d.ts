@@ -11444,7 +11444,7 @@ export interface components {
              * Gateway
              * @enum {string}
              */
-            gateway: "razorpay" | "stripe";
+            gateway: "razorpay" | "stripe" | "nomod";
             /** Key Id */
             key_id?: string | null;
             /**
@@ -34769,7 +34769,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                gateway_name: "razorpay" | "stripe";
+                gateway_name: "razorpay" | "stripe" | "nomod";
                 account_id: string;
             };
             cookie?: never;
