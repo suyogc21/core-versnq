@@ -50,6 +50,7 @@ from app.modules.leadads.router import public as lead_ads_public_router
 from app.modules.leadads.router import router as lead_ads_router
 from app.modules.marketing.pages import public as pages_public_router
 from app.modules.marketing.pages import router as pages_router
+from app.modules.money.quotes import router as quotes_router
 from app.modules.money.router import public as money_webhooks_router
 from app.modules.money.router import router as money_router
 from app.modules.newsletters.router import router as newsletters_router
@@ -104,6 +105,7 @@ app.include_router(registrations_router)
 app.include_router(registrations_public)
 app.include_router(customers_router)
 app.include_router(money_router)
+app.include_router(quotes_router)
 app.include_router(money_webhooks_router)
 app.include_router(imports_router)
 app.include_router(record_types_router)

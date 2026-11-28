@@ -82,6 +82,10 @@ async def nightly_job(ctx) -> dict:
 
             await expire_tenant(db)  # CR-04: old registration links and their unsent files
         async with tenant_session(t) as db:
+            from app.modules.money.quotes import expire_tenant as expire_quotes
+
+            await expire_quotes(db)  # CR-03: sent quotes past "valid until"
+        async with tenant_session(t) as db:
             report = await customers.clean_files(db, t)
         removed += report["removed"]
         if report["missing"]:

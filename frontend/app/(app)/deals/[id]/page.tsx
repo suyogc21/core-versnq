@@ -42,6 +42,7 @@ import { useLabels } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { NewInvoiceButton } from "@/components/crm/money";
 import { useMoneyOn } from "@/lib/money";
+import { QUOTE_STATUS, useQuotes } from "@/lib/quotes";
 
 export default function DealPage() {
   const { id } = useParams<{ id: string }>();
@@ -68,6 +69,7 @@ function DealView({ deal }: { deal: Deal }) {
   const label = useLabels();
   const router = useRouter();
   const refresh = useRefreshDeals();
+  const moneyOn = useMoneyOn();
   const editable = can("deals.edit");
   const [editing, setEditing] = useState(false);
 
@@ -130,6 +132,11 @@ function DealView({ deal }: { deal: Deal }) {
           <Section title="Products">
             <Lines deal={deal} editable={editable} />
           </Section>
+          {moneyOn && can("quotes.read") && (
+            <Section title="Quotes">
+              <DealQuotes deal={deal} />
+            </Section>
+          )}
         </div>
         <div className="space-y-4">
           {editable && <NoteBox deal={deal} />}
@@ -599,4 +606,39 @@ function WonCustomer({ leadId, dealId }: { leadId: string; dealId: string }) {
 /** The product's price in the deal's currency: its main price or a set one (CR-01). */
 function priceIn(p: { price_minor: number; currency: string; prices?: { currency: string; price_minor: number }[] }, currency: string): number {
   return p.currency === currency ? p.price_minor : (p.prices?.find((x) => x.currency === currency)?.price_minor ?? 0);
+}
+
+/** The deal's quotes (CR-03) and a button for a new one from the deal's lines. */
+function DealQuotes({ deal }: { deal: Deal }) {
+  const { can } = useAuth();
+  const router = useRouter();
+  const quotes = useQuotes({ deal_id: deal.id });
+  return (
+    <div className="space-y-2 text-xs">
+      {(quotes.data ?? []).length === 0 && <p className="text-muted-foreground">No quotes yet.</p>}
+      {(quotes.data ?? []).map((q) => (
+        <Link key={q.id} href={`/quotes/${q.id}`} className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5 hover:bg-accent" data-quote={q.number ?? "draft"}>
+          <span className="font-medium">{q.number ?? "Draft"}</span>
+          <span className="text-muted-foreground">{QUOTE_STATUS[q.status] ?? q.status}</span>
+          <span className="tabular-nums">{formatMoney(q.total_minor, q.currency)}</span>
+        </Link>
+      ))}
+      {can("quotes.create") && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={async () => {
+            try {
+              const q = unwrap(await api.POST("/api/v1/deals/{deal_id}/quotes", { params: { path: { deal_id: deal.id } } }));
+              router.push(`/quotes/${q.id}`);
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          New quote
+        </Button>
+      )}
+    </div>
+  );
 }

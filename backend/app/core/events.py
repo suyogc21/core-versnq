@@ -64,6 +64,10 @@ CATALOGUE: dict[str, str] = {
     "payment.reversed": "money",
     "payment.due": "money",
     "payment.received": "money",
+    "quote.sent": "money",  # CR-03
+    "quote.accepted": "money",
+    "quote.declined": "money",
+    "quote.invoiced": "money",
     "payment.overdue": "money",
 }
 

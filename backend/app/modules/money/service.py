@@ -117,9 +117,8 @@ def _number(prefix: str, period: str | None, n: int) -> str:
     return f"{prefix}{period + '/' if period else ''}{n:04d}"
 
 
-async def next_numbers(db: AsyncSession, entity_id: uuid.UUID, day: date, *, invoice: bool) -> str:
-    """The next invoice or receipt number of an entity: the row is locked, so two people
-    issuing at the same moment never get the same number and no number is skipped."""
+async def _numbering(db: AsyncSession, entity_id: uuid.UUID, day: date):
+    """The entity, locked, with its counters reset when a new numbering year starts."""
     e = await db.scalar(
         select(BillingEntity)
         .where(BillingEntity.id == entity_id)
@@ -129,6 +128,21 @@ async def next_numbers(db: AsyncSession, entity_id: uuid.UUID, day: date, *, inv
     period = calc.period(day, e.year_start_month) if e.yearly_reset else None
     if period != e.number_period:
         e.number_period, e.next_invoice_number, e.next_receipt_number = period, 1, 1
+        e.next_quote_number = 1
+    return e, period
+
+
+async def next_quote_number(db: AsyncSession, entity_id: uuid.UUID, day: date) -> str:
+    """The next quote number of an entity (CR-03): its own series, never repeated."""
+    e, period = await _numbering(db, entity_id, day)
+    n, e.next_quote_number = e.next_quote_number, e.next_quote_number + 1
+    return _number(e.quote_prefix, period, n)
+
+
+async def next_numbers(db: AsyncSession, entity_id: uuid.UUID, day: date, *, invoice: bool) -> str:
+    """The next invoice or receipt number of an entity: the row is locked, so two people
+    issuing at the same moment never get the same number and no number is skipped."""
+    e, period = await _numbering(db, entity_id, day)
     if invoice:
         n, e.next_invoice_number = e.next_invoice_number, e.next_invoice_number + 1
         return _number(e.invoice_prefix, period, n)
@@ -162,22 +176,18 @@ async def default_rate(db: AsyncSession) -> TaxRate | None:
     )
 
 
-async def set_lines(db: AsyncSession, inv: Invoice, lines: list[LineIn]) -> None:
-    """Replace a draft's lines and work out every total again (tax copied from each rate)."""
+async def priced_lines(db: AsyncSession, lines: list[LineIn]) -> tuple[list[dict], calc.Totals]:
+    """Each line's exact amounts (tax copied from its rate) and the totals. Shared by invoices
+    and quotes (CR-03)."""
     if len(lines) > 200:
-        raise Invalid("An invoice can have at most 200 lines")
+        raise Invalid("At most 200 lines")
     rates = await _rates(db, {ln.tax_rate_id for ln in lines if ln.tax_rate_id})
     products = {ln.product_id for ln in lines if ln.product_id}
     if products:
         found = set((await db.scalars(select(Product.id).where(Product.id.in_(products)))).all())
         if found != products:
             raise Invalid("Choose products from your catalogue")
-    for old in (
-        await db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == inv.id))
-    ).all():
-        await db.delete(old)
-    await db.flush()
-    computed = []
+    rows, computed = [], []
     for i, ln in enumerate(lines):
         desc = ln.description.strip()
         if not desc:
@@ -186,25 +196,36 @@ async def set_lines(db: AsyncSession, inv: Invoice, lines: list[LineIn]) -> None
         parts = calc.check_parts(rate.parts) if rate else []
         c = calc.line(ln.quantity, ln.unit_price_minor, ln.discount_minor, parts)
         computed.append((c, ln.discount_minor))
-        db.add(
-            InvoiceLine(
-                tenant_id=inv.tenant_id,
-                invoice_id=inv.id,
-                position=i,
-                product_id=ln.product_id,
-                description=desc[:300],
-                quantity=ln.quantity,
-                unit_price_minor=ln.unit_price_minor,
-                discount_minor=ln.discount_minor,
-                net_minor=c.net,
-                tax_rate_id=rate.id if rate else None,
-                tax_name=rate.name if rate else None,
-                tax_parts=c.parts,
-                tax_minor=c.tax,
-                total_minor=c.total,
-            )
+        rows.append(
+            {
+                "position": i,
+                "product_id": ln.product_id,
+                "description": desc[:300],
+                "quantity": ln.quantity,
+                "unit_price_minor": ln.unit_price_minor,
+                "discount_minor": ln.discount_minor,
+                "net_minor": c.net,
+                "tax_rate_id": rate.id if rate else None,
+                "tax_name": rate.name if rate else None,
+                "tax_parts": c.parts,
+                "tax_minor": c.tax,
+                "total_minor": c.total,
+            }
         )
-    t = calc.totals(computed)
+    return rows, calc.totals(computed)
+
+
+async def set_lines(db: AsyncSession, inv: Invoice, lines: list[LineIn]) -> None:
+    """Replace a draft's lines and work out every total again (tax copied from each rate)."""
+    if len(lines) > 200:
+        raise Invalid("An invoice can have at most 200 lines")
+    rows, t = await priced_lines(db, lines)
+    for old in (
+        await db.scalars(select(InvoiceLine).where(InvoiceLine.invoice_id == inv.id))
+    ).all():
+        await db.delete(old)
+    await db.flush()
+    db.add_all(InvoiceLine(tenant_id=inv.tenant_id, invoice_id=inv.id, **r) for r in rows)
     inv.subtotal_minor, inv.discount_minor = t.subtotal, t.discount
     inv.tax_minor, inv.total_minor, inv.tax_breakdown = t.tax, t.total, t.breakdown
     await db.flush()

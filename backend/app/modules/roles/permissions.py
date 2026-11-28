@@ -1,7 +1,7 @@
 """Permission catalogue and default grants. Owner implicitly holds every code."""
 
 # code: (module, description). New codes go here and in a migration (0007, 0010, 0011, 0013, 0015,
-# 0017, 0018, 0019, 0021, 0023, 0024, 0028, 0030, 0031, 0033, 0043, 0044, 0052).
+# 0017, 0018, 0019, 0021, 0023, 0024, 0028, 0030, 0031, 0033, 0043, 0044, 0052, 0053).
 CATALOGUE: dict[str, tuple[str, str]] = {
     "users.read": ("users", "See team members"),
     "users.manage": ("users", "Invite, edit and disable users"),
@@ -58,6 +58,8 @@ CATALOGUE: dict[str, tuple[str, str]] = {
     "ace.use": ("settings", "Open ACE's console (signed in with Core)"),
     "pages.manage": ("crm", "Build and publish landing pages"),  # batch 5a
     "registrations.manage": ("crm", "Set up registration forms"),  # CR-04, migration 0052
+    "quotes.read": ("money", "See quotes"),  # CR-03, migration 0053
+    "quotes.create": ("money", "Make and send quotes for leads you can see"),  # CR-03
     "ace.console_login": (
         "settings",
         "Sign people in to ACE's console with their one-time code (only for ACE's key)",
@@ -72,6 +74,8 @@ ALL_CODES = frozenset(CATALOGUE)
 DEFAULT_GRANTS: dict[str, set[str]] = {
     "admin": set(ALL_CODES - KEY_ONLY),
     "sales_manager": {
+        "quotes.read",
+        "quotes.create",
         "users.read",
         "leads.create",
         "leads.edit",
@@ -96,6 +100,8 @@ DEFAULT_GRANTS: dict[str, set[str]] = {
         "newsletters.manage",
     },
     "sales_user": {
+        "quotes.read",
+        "quotes.create",
         "leads.create",
         "leads.edit",
         "deals.create",
@@ -108,5 +114,5 @@ DEFAULT_GRANTS: dict[str, set[str]] = {
         "inbox.reply",
         "outreach.reply",
     },
-    "finance": {"audit.read", "customers.read", *MONEY_CODES},
+    "finance": {"audit.read", "customers.read", *(MONEY_CODES - {"quotes.create"})},
 }

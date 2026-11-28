@@ -62,6 +62,8 @@ async def test_me_lists_the_users_permissions(ws):
         "newsletters.manage",
         "outreach.reply",
         "payments.record",
+        "quotes.create",  # CR-03
+        "quotes.read",
         "sequences.manage",
         "users.read",
     ]

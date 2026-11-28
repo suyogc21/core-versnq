@@ -132,3 +132,10 @@ If #33 stays, I build CR-03 first while you decide.
 - **The customer's address is `/register/<link>`**, because `/r/` is already used by the records pages.
 - **"Email it" opens the rep's own email app** with the link filled in (a `mailto:` link), instead of sending from the company mailbox. The "send automatically by email on Won" setting is not built yet. WhatsApp opens the rep's WhatsApp with the link.
 - **Quotes (CR-03) get their own migration (0053)** instead of sharing 0052.
+
+## CR-03 as built (28 Nov)
+- **The rep records the customer's answer** (Accepted or Declined, with a note). There's no customer "Accept" link.
+- **"Send by email"** sends the PDF straight away from the company mailbox, and says why if it can't (no mailbox, no email, unsubscribed). **"Mark as sent"** only gives the quote its number, for sharing the PDF by hand.
+- A late answer on an expired quote is still recorded.
+- Quotes are seen under the money rule (Finance sees all quotes, read-only), and are listed in **Money → Quotes** and on the deal.
+- Invoices and quotes now share the line pricing (`priced_lines`), and quote numbers reset with the invoice year.

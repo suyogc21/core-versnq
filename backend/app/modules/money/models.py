@@ -48,6 +48,8 @@ class BillingEntity(TenantScoped, TimestampMixin, Base):
     receipt_prefix: Mapped[str] = mapped_column(String(20), default="RCT-")
     next_invoice_number: Mapped[int] = mapped_column(Integer, default=1)
     next_receipt_number: Mapped[int] = mapped_column(Integer, default=1)
+    quote_prefix: Mapped[str] = mapped_column(String(20), default="QT-")  # CR-03
+    next_quote_number: Mapped[int] = mapped_column(Integer, default=1)
     yearly_reset: Mapped[bool] = mapped_column(Boolean, default=False)
     year_start_month: Mapped[int] = mapped_column(Integer, default=4)
     number_period: Mapped[str | None] = mapped_column(String(9))
@@ -306,3 +308,60 @@ class MoneyMessage(TenantScoped, Base):
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+
+
+# ---------- CR-03: quotations (migration 0053) ----------
+class Quote(TenantScoped, TimestampMixin, Base):
+    """A priced offer to a lead, from a deal. draft -> sent -> accepted / declined / expired;
+    an accepted quote becomes an invoice (invoiced). Amounts in minor units (rule 7)."""
+
+    __tablename__ = "quotes"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_quotes_tenant_id_id"),
+        _fk("lead_id", "leads", "fk_quotes_lead_same_tenant", "CASCADE"),
+        _fk("deal_id", "deals", "fk_quotes_deal_same_tenant", "SET NULL"),
+        _fk("entity_id", "billing_entities", "fk_quotes_entity_same_tenant"),
+    )
+
+    lead_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    deal_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    currency: Mapped[str] = mapped_column(String(3))
+    number: Mapped[str | None] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(9), default="draft")
+    issue_date: Mapped[date | None] = mapped_column(Date)
+    valid_until: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+    subtotal_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    discount_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    tax_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    total_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    tax_breakdown: Mapped[list] = mapped_column(JSONB, default=list)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    answer_note: Mapped[str | None] = mapped_column(String(500))
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    brand_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class QuoteLine(TenantScoped, Base):
+    __tablename__ = "quote_lines"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_quote_lines_tenant_id_id"),
+        _fk("quote_id", "quotes", "fk_quote_lines_quote_same_tenant", "CASCADE"),
+    )
+
+    quote_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    description: Mapped[str] = mapped_column(String(300))
+    quantity: Mapped[int] = mapped_column(Integer)
+    unit_price_minor: Mapped[int] = mapped_column(BigInteger)
+    discount_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    net_minor: Mapped[int] = mapped_column(BigInteger)
+    tax_rate_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    tax_name: Mapped[str | None] = mapped_column(String(60))
+    tax_parts: Mapped[list] = mapped_column(JSONB, default=list)
+    tax_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    total_minor: Mapped[int] = mapped_column(BigInteger)

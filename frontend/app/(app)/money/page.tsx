@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import { formatMoney } from "@/lib/deals";
 import { type InvoiceQuery, METHOD_LABEL, day, openPdf, useAging, useInvoices, useMoneyOn, usePayments } from "@/lib/money";
+import { QUOTE_STATUS, useQuotes } from "@/lib/quotes";
 import { exportCsv } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ const TABS = [
   { key: "invoices", label: "Invoices" },
   { key: "overdue", label: "Overdue" },
   { key: "payments", label: "Payments" },
+  { key: "quotes", label: "Quotes" },
   { key: "aging", label: "Aging" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
@@ -62,6 +64,7 @@ function MoneyTabs() {
           {tab === "invoices" && <Invoices />}
           {tab === "overdue" && <Invoices overdue />}
           {tab === "payments" && <Payments />}
+          {tab === "quotes" && <Quotes />}
           {tab === "aging" && <Aging />}
         </div>
       )}
@@ -257,6 +260,34 @@ function Aging() {
         </section>
       ))}
       <p className="text-xs text-muted-foreground">Days late are counted from each installment&apos;s due date. Amounts in different currencies are never added together.</p>
+    </div>
+  );
+}
+
+/** Quotes (CR-03): every quote this person may see, newest first, by status. */
+function Quotes() {
+  const [status, setStatus] = useState("");
+  const quotes = useQuotes(status ? { status } : {});
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {["", "draft", "sent", "accepted", "declined", "expired", "invoiced"].map((s) => (
+          <button key={s || "all"} onClick={() => setStatus(s)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", status === s && "bg-primary text-primary-foreground")}>
+            {s ? QUOTE_STATUS[s] : "All"}
+          </button>
+        ))}
+      </div>
+      <div className="divide-y surface text-sm">
+        {(quotes.data ?? []).length === 0 && <p className="px-3 py-4 text-muted-foreground">No quotes.</p>}
+        {(quotes.data ?? []).map((q) => (
+          <Link key={q.id} href={`/quotes/${q.id}`} className="grid grid-cols-[1fr_auto] gap-x-3 px-3 py-2 hover:bg-muted/50 sm:grid-cols-[140px_1fr_110px_120px]">
+            <span className="font-medium">{q.number ?? "Draft"}</span>
+            <span className="truncate text-muted-foreground">{q.lead_name}</span>
+            <span className="text-xs text-muted-foreground">{QUOTE_STATUS[q.status] ?? q.status}</span>
+            <span className="text-end tabular-nums">{formatMoney(q.total_minor, q.currency)}</span>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

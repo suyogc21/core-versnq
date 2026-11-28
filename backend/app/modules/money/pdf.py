@@ -63,6 +63,7 @@ class InvoiceDoc:
     notes: str | None = None
     terms: str | None = None
     void_reason: str | None = None
+    due_label: str = "Due"  # a quote says "Valid until" (CR-03)
 
 
 def _fmt(d: date | None) -> str:
@@ -138,7 +139,7 @@ def invoice(doc: InvoiceDoc) -> bytes:
                     ),
                     _p(doc.number, RIGHT),
                     _p(f"Date: {_fmt(doc.issue_date)}", RIGHT),
-                    _p(f"Due: {_fmt(doc.due_date)}", RIGHT),
+                    _p(f"{doc.due_label}: {_fmt(doc.due_date)}", RIGHT),
                 ],
             ]
         ],
