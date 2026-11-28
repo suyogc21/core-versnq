@@ -127,3 +127,8 @@ If #33 stays, I build CR-03 first while you decide.
 2. **Migration 0052:** `quotes`, `quote_lines`, quote numbering on billing entities, `registration_templates`, `registrations`.
 3. **New permissions:** `quotes.read`, `quotes.create`, `registrations.manage`.
 4. **Option B for quotes:** a customer "Accept / Decline" link on the quote, using the same safeguards. It only makes sense if #1 is approved. Otherwise the rep records the answer.
+
+## CR-04 as built (28 Nov): differences from the plan above
+- **The customer's address is `/register/<link>`**, because `/r/` is already used by the records pages.
+- **"Email it" opens the rep's own email app** with the link filled in (a `mailto:` link), instead of sending from the company mailbox. The "send automatically by email on Won" setting is not built yet. WhatsApp opens the rep's WhatsApp with the link.
+- **Quotes (CR-03) get their own migration (0053)** instead of sharing 0052.
