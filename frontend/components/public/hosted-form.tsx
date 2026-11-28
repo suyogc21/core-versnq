@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import type { components } from "@/lib/api/schema";
 
 export type FormPage = components["schemas"]["FormPageOut"];
-type PageField = FormPage["fields"][number];
 const PASS_ON = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid", "msclkid"];
 
 /** Loads a hosted form's questions (real forms, Nov 16). */
@@ -103,7 +102,7 @@ export function HostedForm({ id, page, extra, showTitle = true }: { id: string; 
   );
 }
 
-function Question({ f, error }: { f: PageField; error?: string }) {
+export function Question({ f, error, value }: { f: { name: string; label: string; input: string; required: boolean; options?: string[] }; error?: string; value?: string | null }) {
   const id = `q-${f.name}`;
   const base = "w-full rounded-lg border bg-background px-3 py-2 text-sm aria-invalid:border-destructive";
   const label = (
@@ -138,7 +137,7 @@ function Question({ f, error }: { f: PageField; error?: string }) {
         {error && <p className="text-xs text-destructive">{error}</p>}
       </fieldset>
     );
-  else input = <input id={id} name={f.name} type={f.input} className={base} aria-invalid={!!error} required={f.required} />;
+  else input = <input id={id} name={f.name} type={f.input} className={base} aria-invalid={!!error} required={f.required} defaultValue={value ?? undefined} />;
   return (
     <div className="space-y-1">
       {label}

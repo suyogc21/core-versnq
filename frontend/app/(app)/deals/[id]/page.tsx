@@ -13,6 +13,7 @@ import { LostDialog, MoneyInput, StatusBadge, moveDeal } from "@/components/crm/
 import { AddFieldButton } from "@/components/crm/field-settings";
 import { TagEditor } from "@/components/crm/tags";
 import { LinksCard } from "@/components/crm/links-card";
+import { RegistrationCard } from "@/components/crm/registration-forms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -142,6 +143,11 @@ function DealView({ deal }: { deal: Deal }) {
               {deal.lead_name}
             </Link>
           </Section>
+          {deal.status === "won" && (
+            <Section title="Registration form">
+              <RegistrationCard leadId={deal.lead_id} dealId={deal.id} editable={editable} />
+            </Section>
+          )}
           <Section title="Linked">
             <LinksCard end={{ kind: "deal", id: deal.id, typeId: null }} editable={editable} />
           </Section>

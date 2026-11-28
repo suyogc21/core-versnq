@@ -249,6 +249,9 @@ async def move(
 
         if customer := await customers.of_lead(db, deal.lead_id):
             await customers.sync_documents(db, customer)  # product-specific checklist items
+        from app.modules.crm import registrations  # CR-04: the customer's registration link
+
+        await registrations.on_won(db, deal, actor)
     elif stage.kind == "lost" and was != "lost":
         await log(
             db,

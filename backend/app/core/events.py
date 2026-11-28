@@ -55,6 +55,8 @@ CATALOGUE: dict[str, str] = {
     "customer.created": "crm",
     "account.updated": "key_accounts",  # step 7b (Decision log #36)
     "document.received": "crm",  # step 5 (Decision log #32)
+    "registration.sent": "crm",  # CR-04
+    "registration.completed": "crm",  # CR-04
     "document.verified": "crm",
     "document.rejected": "crm",
     "invoice.created": "money",  # step 6 (Decision log #34): fired when issued

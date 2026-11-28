@@ -933,3 +933,51 @@ class FieldPermission(TenantScoped, TimestampMixin, Base):
     entity: Mapped[str] = mapped_column(String(50))
     field: Mapped[str] = mapped_column(String(70))
     access: Mapped[str] = mapped_column(String(6))
+
+
+# ---------- CR-04: registration form (migration 0052; Decision log #47 replaces #33) ----------
+class RegistrationTemplate(TenantScoped, TimestampMixin, Base):
+    """A registration form: what a customer is asked after a sale, and for which sales roles."""
+
+    __tablename__ = "registration_templates"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_registration_templates_tenant_id_id"),
+    )
+
+    name: Mapped[str] = mapped_column(String(120))
+    role_ids: Mapped[list] = mapped_column(JSONB, default=list)  # empty = every role
+    fields: Mapped[list] = mapped_column(JSONB, default=list)  # [{target, label, required}]
+    requirement_ids: Mapped[list] = mapped_column(JSONB, default=list)  # documents to upload
+    intro: Mapped[str | None] = mapped_column(Text)
+    valid_days: Mapped[int] = mapped_column(Integer, default=7)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    position: Mapped[int] = mapped_column(Integer)
+
+
+class Registration(TenantScoped, TimestampMixin, Base):
+    """One link sent to one customer: works once, expires. The token is stored hashed (for the
+    lookup) and encrypted (so the rep can copy the link again while it is open)."""
+
+    __tablename__ = "registrations"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_registrations_tenant_id_id"),
+        _fk("lead_id", "leads", "fk_registrations_lead_same_tenant", "CASCADE"),
+        _fk("deal_id", "deals", "fk_registrations_deal_same_tenant", "CASCADE"),
+        _fk("template_id", "registration_templates", "fk_registrations_template_same_tenant"),
+    )
+
+    template_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    lead_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    deal_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    token_enc: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(
+        String(9), default="sent"
+    )  # sent/submitted/cancelled/expired
+    sent_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    answers: Mapped[dict] = mapped_column(JSONB, default=dict)
+    uploads: Mapped[list] = mapped_column(JSONB, default=list)  # [{file_id, requirement_id}]
+    submitted_ip: Mapped[str | None] = mapped_column(String(64))

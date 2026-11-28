@@ -78,6 +78,10 @@ async def nightly_job(ctx) -> dict:
         async with tenant_session(t) as db:
             reminded += await customers.remind_pending(db)
         async with tenant_session(t) as db:
+            from app.modules.crm.registrations import expire_tenant
+
+            await expire_tenant(db)  # CR-04: old registration links and their unsent files
+        async with tenant_session(t) as db:
             report = await customers.clean_files(db, t)
         removed += report["removed"]
         if report["missing"]:

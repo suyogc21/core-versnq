@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app/app-shell";
 import { FieldSettings } from "@/components/crm/field-settings";
+import { RegistrationForms } from "@/components/crm/registration-forms";
 import { FieldAccessSettings, LayoutSettings } from "@/components/crm/layout-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ import { useProducts } from "@/lib/deals";
 import { useLabels } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
-type Tab = "checklist" | "fields" | "settings" | "layout" | "access";
+type Tab = "checklist" | "registration" | "fields" | "settings" | "layout" | "access";
 
 function useSave() {
   const qc = useQueryClient();
@@ -41,6 +42,7 @@ export default function CustomerSetupPage() {
   const [tab, setTab] = useState<Tab>("checklist");
   const tabs: [Tab, string][] = [
     ["checklist", "Document checklist"],
+    ["registration", "Registration forms"],
     ["fields", "Custom fields"],
     ["layout", "Page layout"],
     ["access", "Field access"],
@@ -65,6 +67,7 @@ export default function CustomerSetupPage() {
           ))}
         </div>
         {tab === "checklist" && <Checklist />}
+        {tab === "registration" && <RegistrationForms />}
         {tab === "fields" && <FieldSettings entity="customer" />}
         {tab === "layout" && <LayoutSettings entity="customer" />}
         {tab === "access" && <FieldAccessSettings entity="customer" />}

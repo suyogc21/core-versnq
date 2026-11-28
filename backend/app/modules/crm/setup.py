@@ -144,6 +144,13 @@ STEP10_SYSTEM_TYPES = [
         "loggable": False,
     },
 ]
+# Registration form (CR-04); frozen copy in migration 0052.
+CR04_SYSTEM_TYPES = [
+    {"key": "registration_sent", "label": "Registration form sent", "icon": "clipboard-list",
+     "loggable": False},
+    {"key": "registration_submitted", "label": "Registration form submitted",
+     "icon": "clipboard-check", "loggable": False},
+]  # fmt: skip
 # SMS (finishing plan, batch 5d); frozen copy in migration 0046.
 BATCH5D_SYSTEM_TYPES = [
     {"key": "sms_sent", "label": "SMS sent", "icon": "message-square", "loggable": False},
@@ -185,6 +192,7 @@ def system_activity_types(dispositions: list[str]) -> list[dict]:
         *STEP9B_SYSTEM_TYPES,
         *STEP10_SYSTEM_TYPES,
         *BATCH5D_SYSTEM_TYPES,
+        *CR04_SYSTEM_TYPES,
     ]
 
 

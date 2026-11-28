@@ -28,6 +28,8 @@ from app.modules.crm.organise_router import router as organise_router
 from app.modules.crm.pipelines_router import router as pipelines_router
 from app.modules.crm.record_types_router import router as record_types_router
 from app.modules.crm.records_router import router as records_router
+from app.modules.crm.registrations import public as registrations_public
+from app.modules.crm.registrations import router as registrations_router
 from app.modules.crm.rules_router import router as rules_router
 from app.modules.crm.setup_router import router as crm_setup_router
 from app.modules.crm.work_router import router as work_router
@@ -98,6 +100,8 @@ app.include_router(notifications_router)
 app.include_router(capture_router)
 app.include_router(capture_public_router)
 app.include_router(forms_public)
+app.include_router(registrations_router)
+app.include_router(registrations_public)
 app.include_router(customers_router)
 app.include_router(money_router)
 app.include_router(money_webhooks_router)

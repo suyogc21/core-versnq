@@ -37,6 +37,13 @@ PUBLIC = {
     ("POST", "/api/v1/twilio/hangup"),
     ("POST", "/api/v1/twilio/recording"),
     ("POST", "/api/v1/forms/{public_id}"),
+    # Registration form (CR-04, Decision log #47): the customer's one-time link. A random token
+    # (stored hashed), expires, works once; rate limited per link and per address; files are
+    # checked by their content and size and arrive "received" for staff to verify.
+    ("GET", "/api/v1/registration/{token}"),
+    ("PUT", "/api/v1/registration/{token}/files"),
+    ("DELETE", "/api/v1/registration/{token}/files/{file_id}"),
+    ("POST", "/api/v1/registration/{token}"),
     # Landing pages (batch 5a): a published page, and counting a visit to it (once per
     # address per page every 30 minutes, rate-limited); unpublished pages are a 404.
     ("GET", "/api/v1/pages/{slug}"),
