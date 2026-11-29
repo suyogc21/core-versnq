@@ -584,6 +584,7 @@ function Reminders() {
     ["receipt", "A receipt for every payment"],
     ["reminder", "Payment reminders"],
     ["void", "A note when an invoice is voided"],
+    ["refund", "A note when money is refunded"],
   ];
   return (
     <section className="surface space-y-4 p-4 text-sm">
@@ -595,6 +596,16 @@ function Reminders() {
         <div className="space-y-1">
           <Label className="text-xs">While overdue, remind every (days)</Label>
           <Input inputMode="numeric" value={String(s.money_overdue_every_days)} onChange={(e) => set({ money_overdue_every_days: Number(e.target.value) || 1 })} />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Payment links expire after (days; empty: never)</Label>
+          <Input
+            inputMode="numeric"
+            aria-label="Payment links expire after"
+            value={s.money_link_expiry_days == null ? "" : String(s.money_link_expiry_days)}
+            onChange={(e) => set({ money_link_expiry_days: e.target.value.trim() ? Math.min(365, Math.max(1, Number(e.target.value) || 1)) : null })}
+          />
+          <p className="text-[11px] text-muted-foreground">When a link expires unpaid, the lead&apos;s owner is told so they can send a new one.</p>
         </div>
         <div className="space-y-1 sm:col-span-2">
           <Label className="text-xs">New invoices are paid by</Label>

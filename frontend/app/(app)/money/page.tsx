@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import { formatMoney } from "@/lib/deals";
-import { type InvoiceQuery, METHOD_LABEL, day, openPdf, useAging, useInvoices, useMoneyOn, usePayments } from "@/lib/money";
+import { type InvoiceQuery, METHOD_LABEL, day, openPdf, useAging, useInvoices, useMoneyOn, usePayments, useRefunds } from "@/lib/money";
 import { QUOTE_STATUS, useQuotes } from "@/lib/quotes";
 import { exportCsv } from "@/lib/reports";
 import { cn } from "@/lib/utils";
@@ -176,6 +176,7 @@ function Payments() {
   const { can } = useAuth();
   const list = usePayments();
   const rows = list.data ?? [];
+  const refunds = (useRefunds().data ?? []).filter((r) => r.status === "ok");
   return (
     <div className="space-y-3">
       {can("invoices.export") && (
@@ -207,7 +208,10 @@ function Payments() {
                   {p.invoice_number}
                 </Link>
               </td>
-              <td className={cn("px-3 py-2 text-end tabular-nums", p.status === "reversed" && "line-through")}>{formatMoney(p.amount_minor, p.currency)}</td>
+              <td className={cn("px-3 py-2 text-end tabular-nums", p.status === "reversed" && "line-through")}>
+                {formatMoney(p.amount_minor, p.currency)}
+                {(p.refunded_minor ?? 0) > 0 && <div className="text-[11px] text-amber-700 dark:text-amber-300">−{formatMoney(p.refunded_minor ?? 0, p.currency)} refunded</div>}
+              </td>
               <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">{METHOD_LABEL[p.method] ?? p.method}</td>
               <td className="px-3 py-2">
                 <button className="text-primary hover:underline" onClick={() => openPdf("receipt", p.id).catch((e) => toast.error(e.message))}>
@@ -226,6 +230,39 @@ function Payments() {
         </tbody>
       </table>
     </div>
+    {refunds.length > 0 && (
+      <div className="surface overflow-x-auto" data-refunds>
+        <h3 className="px-3 pt-3 text-[13px] font-semibold">Refunds</h3>
+        <table className="w-full text-[13px]">
+          <thead className="text-start text-xs text-muted-foreground">
+            <tr className="border-b">
+              <th className="px-3 py-2 font-medium">Refunded on</th>
+              <th className="px-3 py-2 font-medium">Customer</th>
+              <th className="px-3 py-2 font-medium">Invoice</th>
+              <th className="px-3 py-2 text-end font-medium">Amount</th>
+              <th className="hidden px-3 py-2 font-medium sm:table-cell">Why</th>
+              <th className="px-3 py-2 font-medium">Receipt</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {refunds.map((r) => (
+              <tr key={r.id}>
+                <td className="px-3 py-2">{day(r.refunded_on)}</td>
+                <td className="px-3 py-2">{r.customer_name}</td>
+                <td className="px-3 py-2">
+                  <Link href={`/invoices/${r.invoice_id}`} className="hover:underline">
+                    {r.invoice_number}
+                  </Link>
+                </td>
+                <td className="px-3 py-2 text-end tabular-nums">{formatMoney(r.amount_minor, r.currency)}</td>
+                <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">{r.reason}</td>
+                <td className="px-3 py-2 text-muted-foreground">{r.receipt_number}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
     </div>
   );
 }

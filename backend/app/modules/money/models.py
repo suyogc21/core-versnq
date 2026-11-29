@@ -95,6 +95,7 @@ class Invoice(TenantScoped, TimestampMixin, Base):
     tax_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     total_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     paid_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    refunded_minor: Mapped[int] = mapped_column(BigInteger, default=0)  # CR-07
     tax_breakdown: Mapped[list] = mapped_column(JSONB, default=list)
     repeat_months: Mapped[int | None] = mapped_column(Integer)
     repeat_next_date: Mapped[date | None] = mapped_column(Date)
@@ -200,6 +201,42 @@ class Payment(TenantScoped, Base):
     base_currency: Mapped[str | None] = mapped_column(String(3))
     base_minor: Mapped[int | None] = mapped_column(BigInteger)
     fx_on: Mapped[date | None] = mapped_column(Date)  # the day of the rate used
+    # CR-07: money sent back (refunds), and the same in the business currency at fx_rate.
+    refunded_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    refunded_base_minor: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class Refund(TenantScoped, Base):
+    """Money that came in and went back to the customer (CR-07). It does not make the amount
+    due again. A wrong entry is cancelled with a reason, never deleted."""
+
+    __tablename__ = "refunds"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_refunds_tenant_id_id"),
+        _fk("payment_id", "payments", "fk_refunds_payment_same_tenant"),
+        _fk("invoice_id", "invoices", "fk_refunds_invoice_same_tenant"),
+        _fk("lead_id", "leads", "fk_refunds_lead_same_tenant"),
+        _fk("entity_id", "billing_entities", "fk_refunds_entity_same_tenant"),
+    )
+
+    payment_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    invoice_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    lead_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3))
+    method: Mapped[str] = mapped_column(String(10))
+    refunded_on: Mapped[date] = mapped_column(Date)
+    reason: Mapped[str] = mapped_column(String(500))
+    reference: Mapped[str | None] = mapped_column(String(120))
+    gateway_account_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    gateway_refund_id: Mapped[str | None] = mapped_column(String(100))
+    status: Mapped[str] = mapped_column(String(9), default="ok")
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    cancel_reason: Mapped[str | None] = mapped_column(String(500))
+    recorded_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
 
 
 class FxRate(Base):
@@ -246,6 +283,7 @@ class PaymentLink(TenantScoped, Base):
     status: Mapped[str] = mapped_column(String(9), default="active")
     payment_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # CR-07
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
 
@@ -299,7 +337,8 @@ class MoneyMessage(TenantScoped, Base):
 
     invoice_id: Mapped[uuid.UUID] = mapped_column(Uuid)
     payment_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
-    kind: Mapped[str] = mapped_column(String(8))  # invoice / receipt / reminder / void
+    refund_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)  # CR-07
+    kind: Mapped[str] = mapped_column(String(8))  # invoice / receipt / reminder / void / refund
     channel: Mapped[str] = mapped_column(String(8), default="email")
     to_address: Mapped[str] = mapped_column(String(254))
     subject: Mapped[str] = mapped_column(String(300))

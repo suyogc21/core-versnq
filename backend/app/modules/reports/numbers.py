@@ -34,7 +34,7 @@ from app.modules.crm.models import (
 )
 from app.modules.money import fx
 from app.modules.money.calc import AGING, aging_bucket
-from app.modules.money.models import BillingEntity, Installment, Invoice, Payment
+from app.modules.money.models import BillingEntity, Installment, Invoice, Payment, Refund
 from app.modules.users.models import User
 
 PERIODS = ("today", "week", "month", "last_month", "quarter", "year", "custom")
@@ -167,7 +167,7 @@ async def headline(db: AsyncSession, owners: set | None, p: Period) -> dict:
     )
     collected = (
         await db.execute(
-            select(Payment.currency, func.sum(Payment.amount_minor))
+            select(Payment.currency, func.sum(Payment.amount_minor - Payment.refunded_minor))
             .join(Lead, Lead.id == Payment.lead_id)
             .where(
                 Payment.status == "ok",
@@ -358,7 +358,11 @@ async def leaderboard(db: AsyncSession, owners: set | None, p: Period) -> list[d
     ).all()
     paid_rows = (
         await db.execute(
-            select(Lead.owner_user_id, Payment.currency, func.sum(Payment.amount_minor))
+            select(
+                Lead.owner_user_id,
+                Payment.currency,
+                func.sum(Payment.amount_minor - Payment.refunded_minor),
+            )
             .join(Lead, Lead.id == Payment.lead_id)
             .where(
                 Payment.status == "ok",
@@ -493,7 +497,7 @@ async def trend(
     m = func.to_char(Payment.paid_on, "YYYY-MM")
     paid = (
         await db.execute(
-            select(m, Payment.currency, func.sum(Payment.amount_minor))
+            select(m, Payment.currency, func.sum(Payment.amount_minor - Payment.refunded_minor))
             .join(Lead, Lead.id == Payment.lead_id)
             .where(
                 Payment.status == "ok",
@@ -533,7 +537,7 @@ async def money(db: AsyncSession, visible, p: Period, today: date) -> dict:
         )
     ).all()
     pay = (
-        select(Payment.currency, func.sum(Payment.amount_minor))
+        select(Payment.currency, func.sum(Payment.amount_minor - Payment.refunded_minor))
         .join(Lead, Lead.id == Payment.lead_id)
         .where(
             visible,
@@ -543,9 +547,27 @@ async def money(db: AsyncSession, visible, p: Period, today: date) -> dict:
         )
     )
     collected = (await db.execute(pay.group_by(Payment.currency))).all()
+    # CR-07: money sent back in the period (collected above is already net of refunds).
+    refunded = (
+        await db.execute(
+            select(Refund.currency, func.sum(Refund.amount_minor))
+            .join(Lead, Lead.id == Refund.lead_id)
+            .where(
+                visible,
+                Refund.status == "ok",
+                Refund.refunded_on >= p.start_day,
+                Refund.refunded_on < p.end_day,
+            )
+            .group_by(Refund.currency)
+        )
+    ).all()
     by_method = (
         await db.execute(
-            select(Payment.method, Payment.currency, func.sum(Payment.amount_minor))
+            select(
+                Payment.method,
+                Payment.currency,
+                func.sum(Payment.amount_minor - Payment.refunded_minor),
+            )
             .join(Lead, Lead.id == Payment.lead_id)
             .where(
                 visible,
@@ -559,7 +581,11 @@ async def money(db: AsyncSession, visible, p: Period, today: date) -> dict:
     entity_names = dict((await db.execute(select(BillingEntity.id, BillingEntity.name))).all())
     by_entity = (
         await db.execute(
-            select(Payment.entity_id, Payment.currency, func.sum(Payment.amount_minor))
+            select(
+                Payment.entity_id,
+                Payment.currency,
+                func.sum(Payment.amount_minor - Payment.refunded_minor),
+            )
             .join(Lead, Lead.id == Payment.lead_id)
             .where(
                 visible,
@@ -630,6 +656,7 @@ async def money(db: AsyncSession, visible, p: Period, today: date) -> dict:
         "invoiced": _amounts((c, v) for c, _, v in invoiced),
         "invoices_issued": sum(int(n) for _, n, _ in invoiced),
         "collected": _amounts(collected),
+        "refunded": _amounts(refunded),
         "due": _amounts(due.items()),
         "overdue": _amounts(overdue.items()),
         "due_next_30_days": _amounts(soon.items()),
@@ -675,7 +702,7 @@ async def _in_base(db, visible, p: Period, today: date, invoiced, due, overdue) 
         Payment.paid_on < p.end_day,
     )
     collected = await db.scalar(
-        select(func.sum(Payment.base_minor))
+        select(func.sum(Payment.base_minor - func.coalesce(Payment.refunded_base_minor, 0)))
         .join(Lead, Lead.id == Payment.lead_id)
         .where(*in_period, Payment.base_currency == base)
     )

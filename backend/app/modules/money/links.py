@@ -30,6 +30,7 @@ from app.modules.money.models import (
     PaymentLink,
 )
 from app.modules.roles.models import Role
+from app.modules.settings.models import TenantSettings
 from app.modules.users.models import User
 
 
@@ -89,6 +90,8 @@ async def create_link(
     if same:
         return same  # one open link per amount: sending it again is the same link
     lead = await db.get(Lead, inv.lead_id)
+    settings = await db.get(TenantSettings, inv.tenant_id)
+    days = settings.money_link_expiry_days if settings else None
     what = f"Invoice {inv.number}" + (f", installment {inst.position + 1}" if inst else "")
     new = await G.gateway(keys(account)).create(
         amount=amount,
@@ -112,6 +115,7 @@ async def create_link(
         currency=inv.currency,
         url=new.url,
         status="active",
+        expires_at=L.now() + timedelta(days=days) if days else None,  # CR-07
         created_by_user_id=actor.user.id,
     )
     db.add(link)
@@ -238,6 +242,18 @@ async def handle_webhook(
     event = await db.get(GatewayEvent, event_id)
     if hook.paid is not None:
         event.result, event.detail = await apply_paid(db, account, hook.paid)
+    elif hook.refund is not None:
+        from app.modules.money import refunds
+
+        r = hook.refund
+        event.result, event.detail = await refunds.from_gateway(
+            db,
+            account,
+            refund_id=r.refund_id,
+            payment_id=r.payment_id,
+            amount=r.amount_minor,
+            currency=r.currency,
+        )
     elif hook.check_open is not None:
         event.result, event.detail = await _settle_open(db, account, *hook.check_open)
     else:
@@ -305,3 +321,66 @@ async def check_open_links(db: AsyncSession) -> int:
         applied += result == "applied"
     await db.flush()
     return applied
+
+
+async def expire_links(db: AsyncSession) -> int:
+    """Nightly (CR-07): links past their expiry date. Each is asked about once more (a payment
+    whose webhook was missed is applied, not expired), then closed on the gateway, marked
+    expired, and the lead's owner is told so they can send a new one."""
+    expired = 0
+    due = (
+        await db.scalars(
+            select(PaymentLink).where(
+                PaymentLink.status == "active",
+                PaymentLink.expires_at.is_not(None),
+                PaymentLink.expires_at < L.now(),
+            )
+        )
+    ).all()
+    for link in due:
+        account = await db.get(GatewayAccount, link.gateway_account_id)
+        gw = G.gateway(keys(account)) if account is not None else None
+        if gw is not None:
+            try:
+                paid = await gw.lookup(link.gateway_link_id)
+            except (G.GatewayError, ValueError, OSError):
+                paid = None
+            if paid is not None:
+                await apply_paid(db, account, paid)
+                if link.status != "active":
+                    continue
+            try:
+                await gw.cancel(link.gateway_link_id)
+            except (G.GatewayError, ValueError, OSError):
+                pass  # closed in Core anyway; a late payment would still be matched
+        link.status = "expired"
+        expired += 1
+        inv = await db.get(Invoice, link.invoice_id)
+        lead = await db.get(Lead, inv.lead_id)
+        money = display(link.amount_minor, link.currency)
+        await L.log(
+            db,
+            lead,
+            "payment_link_expired",
+            f"Payment link for {inv.number} ({money}) expired unpaid",
+            None,
+            {"invoice_id": str(inv.id), "link_id": str(link.id)},
+        )
+        await L.event(
+            db,
+            lead,
+            "payment_link.expired",
+            S._payload(inv, link_id=str(link.id), amount_minor=link.amount_minor),
+        )
+        people = [lead.owner_user_id] if lead.owner_user_id else await _money_people(db)
+        await notify(
+            db,
+            inv.tenant_id,
+            people,
+            "payment_link_expired",
+            f"Payment link for {inv.number} ({money}) from {lead.display_name} expired unpaid: "
+            "send a new one",
+            lead.id,
+        )
+    await db.flush()
+    return expired

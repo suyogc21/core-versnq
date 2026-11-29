@@ -58,4 +58,11 @@ async def nightly_tenant(tenant_id: uuid.UUID) -> dict:
         reminded = await nightly.remind(db)
     async with tenant_session(tenant_id) as db:
         recovered = await links.check_open_links(db)
-    return {"repeated": repeated, "reminded": reminded, "links_recovered": recovered}
+    async with tenant_session(tenant_id) as db:
+        expired = await links.expire_links(db)  # CR-07
+    return {
+        "repeated": repeated,
+        "reminded": reminded,
+        "links_recovered": recovered,
+        "links_expired": expired,
+    }

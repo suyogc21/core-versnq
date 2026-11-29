@@ -48,6 +48,10 @@ export function useCustomerMoney(customerId: string | undefined, enabled = true)
 export function usePayments(enabled = true) {
   return useQuery({ queryKey: ["payments"], enabled, queryFn: async () => unwrap(await api.GET("/api/v1/payments", { params: { query: { limit: 200 } } })) });
 }
+/** CR-07: refunds recorded, newest first. */
+export function useRefunds(enabled = true) {
+  return useQuery({ queryKey: ["refunds"], enabled, queryFn: async () => unwrap(await api.GET("/api/v1/refunds", { params: { query: { limit: 200 } } })) });
+}
 export function useAging(enabled = true) {
   return useQuery({ queryKey: ["aging"], enabled, queryFn: async () => unwrap(await api.GET("/api/v1/money/aging")) });
 }
@@ -71,7 +75,7 @@ export function useMoneySettings() {
 export function useRefreshMoney() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["invoices", "invoice", "customer-money", "payments", "aging", "timeline", "tasks"]) {
+    for (const key of ["invoices", "invoice", "customer-money", "payments", "refunds", "aging", "timeline", "tasks"]) {
       qc.invalidateQueries({ queryKey: [key] });
     }
   };

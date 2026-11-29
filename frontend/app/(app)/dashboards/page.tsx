@@ -368,7 +368,8 @@ function Money({ q }: { q: PeriodQuery }) {
     <>
       <Grid>
         <Tile label="Invoiced" value={amounts(m.invoiced)} now={money(m.invoiced)} before={money(d.data.previous_invoiced)} hint="Invoices issued in the period" href="/money" />
-        <Tile label="Collected" value={amounts(m.collected)} now={money(m.collected)} before={money(d.data.previous_collected)} href="/money?tab=payments" />
+        <Tile label="Collected" value={amounts(m.collected)} now={money(m.collected)} before={money(d.data.previous_collected)} hint="Net of refunds" href="/money?tab=payments" />
+        {(m.refunded ?? []).length > 0 && <Tile label="Refunded" value={amounts(m.refunded ?? [])} hint="Money sent back in the period" href="/money?tab=payments" />}
         <Tile label="Due now" value={amounts(m.due, "Nothing")} href="/money" />
         <Tile label="Overdue" value={amounts(m.overdue, "Nothing")} danger={m.overdue.length > 0} href="/money?tab=overdue" />
         <Tile label="Due in the next 30 days" value={amounts(m.due_next_30_days, "Nothing")} hint={`${m.installments_next_30_days} installments`} />

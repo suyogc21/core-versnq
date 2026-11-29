@@ -5411,6 +5411,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/{payment_id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund Payment
+         * @description CR-07: record money sent back to the customer (Core does not send it).
+         */
+        post: operations["money-refund_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/{payment_id}/reverse": {
         parameters: {
             query?: never;
@@ -6103,6 +6123,40 @@ export interface paths {
         put?: never;
         /** Add Note */
         post: operations["records-add_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Refunds */
+        get: operations["money-list_refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/refunds/{refund_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Refund */
+        post: operations["money-cancel_refund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11968,6 +12022,11 @@ export interface components {
              * @default []
              */
             payments: components["schemas"]["PaymentOut"][];
+            /**
+             * Refunded Minor
+             * @default 0
+             */
+            refunded_minor: number;
             /** Repeat Months */
             repeat_months: number | null;
             /** Repeat Next Date */
@@ -12104,6 +12163,11 @@ export interface components {
             owner_name?: string | null;
             /** Paid Minor */
             paid_minor: number;
+            /**
+             * Refunded Minor
+             * @default 0
+             */
+            refunded_minor: number;
             /** Status */
             status: string;
             /** Total Minor */
@@ -13268,6 +13332,11 @@ export interface components {
             invoices_issued: number;
             /** Overdue */
             overdue: components["schemas"]["Amount"][];
+            /**
+             * Refunded
+             * @default []
+             */
+            refunded: components["schemas"]["Amount"][];
             /** Top Overdue */
             top_overdue: components["schemas"]["Debtor"][];
         };
@@ -13282,6 +13351,11 @@ export interface components {
             money_emails: {
                 [key: string]: boolean;
             };
+            /**
+             * Money Link Expiry Days
+             * @default 7
+             */
+            money_link_expiry_days: number | null;
             /** Money Overdue Every Days */
             money_overdue_every_days: number;
             /** Money Reminder Before Days */
@@ -13779,6 +13853,8 @@ export interface components {
             created_at: string;
             /** Currency */
             currency: string;
+            /** Expires At */
+            expires_at?: string | null;
             /** Gateway */
             gateway: string;
             /**
@@ -13844,6 +13920,18 @@ export interface components {
             recorded_by_name?: string | null;
             /** Reference */
             reference: string | null;
+            /** Refunded Base Minor */
+            refunded_base_minor?: number | null;
+            /**
+             * Refunded Minor
+             * @default 0
+             */
+            refunded_minor: number;
+            /**
+             * Refunds
+             * @default []
+             */
+            refunds: components["schemas"]["RefundOut"][];
             /** Reverse Reason */
             reverse_reason: string | null;
             /** Status */
@@ -14615,6 +14703,72 @@ export interface components {
         RecoveryCodesOut: {
             /** Recovery Codes */
             recovery_codes: string[];
+        };
+        /** RefundIn */
+        RefundIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "gateway" | "bank" | "upi" | "cash" | "cheque" | "card" | "other";
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference?: string | null;
+            /** Refunded On */
+            refunded_on?: string | null;
+        };
+        /** RefundOut */
+        RefundOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /** Invoice Number */
+            invoice_number?: string | null;
+            /** Method */
+            method: string;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /** Reason */
+            reason: string;
+            /** Receipt Number */
+            receipt_number?: string | null;
+            /** Recorded By Name */
+            recorded_by_name?: string | null;
+            /** Reference */
+            reference: string | null;
+            /**
+             * Refunded On
+             * Format: date
+             */
+            refunded_on: string;
+            /** Status */
+            status: string;
         };
         /** RegFormField */
         RegFormField: {
@@ -29618,6 +29772,41 @@ export interface operations {
             };
         };
     };
+    "money-refund_payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "money-reverse_payment": {
         parameters: {
             query?: never;
@@ -31283,6 +31472,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "money-list_refunds": {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "money-cancel_refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refund_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
                 };
             };
             /** @description Validation Error */

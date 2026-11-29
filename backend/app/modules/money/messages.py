@@ -1,5 +1,6 @@
 """Emails to the customer about their invoices (Decision log #34): the invoice when issued,
-a receipt for every payment, reminders, and a note when an invoice is voided.
+a receipt for every payment, reminders, a note when an invoice is voided, and a note when
+money is refunded (CR-07).
 
 They go from the company's own mailbox. A message is queued in the same transaction as the
 change and sent by the worker (retried on failure), so a slow mail server never slows Core.
@@ -27,12 +28,13 @@ from app.modules.money.models import (
     MoneyMessage,
     Payment,
     PaymentLink,
+    Refund,
 )
 from app.modules.money.service import company_today
 from app.modules.settings.models import TenantSettings
 from app.workers.queue import enqueue
 
-KINDS = ("invoice", "receipt", "reminder", "void")
+KINDS = ("invoice", "receipt", "reminder", "void", "refund")
 
 
 def box(account: MailAccount) -> mailbox.Box:
@@ -60,6 +62,8 @@ def _subject(kind: str, inv: Invoice, entity: BillingEntity, payment: Payment | 
         return f"Receipt {payment.receipt_number} for invoice {inv.number}"
     if kind == "reminder":
         return f"Reminder: payment due for invoice {inv.number}"
+    if kind == "refund":
+        return f"Refund for invoice {inv.number} from {who}"
     return f"Invoice {inv.number} has been cancelled"
 
 
@@ -69,6 +73,7 @@ async def queue(
     kind: str,
     *,
     payment: Payment | None = None,
+    refund: Refund | None = None,
     actor: CurrentUser | None = None,
     strict: bool = False,
 ) -> MoneyMessage | None:
@@ -92,6 +97,7 @@ async def queue(
         tenant_id=inv.tenant_id,
         invoice_id=inv.id,
         payment_id=payment.id if payment else None,
+        refund_id=refund.id if refund else None,
         kind=kind,
         channel="email",
         to_address=to,
@@ -105,15 +111,27 @@ async def queue(
     return msg
 
 
-async def auto(db: AsyncSession, inv: Invoice, kind: str, *, payment: Payment | None = None):
+async def auto(
+    db: AsyncSession,
+    inv: Invoice,
+    kind: str,
+    *,
+    payment: Payment | None = None,
+    refund: Refund | None = None,
+):
     """An automatic email, if the company has this kind switched on (Settings → Money)."""
     settings = await db.get(TenantSettings, inv.tenant_id)
     if settings and (settings.money_emails or {}).get(kind, True):
-        await queue(db, inv, kind, payment=payment)
+        await queue(db, inv, kind, payment=payment, refund=refund)
 
 
 async def _body(
-    db: AsyncSession, kind: str, inv: Invoice, entity: BillingEntity, payment: Payment | None
+    db: AsyncSession,
+    kind: str,
+    inv: Invoice,
+    entity: BillingEntity,
+    payment: Payment | None,
+    refund: Refund | None = None,
 ) -> str:
     lead = await db.get(Lead, inv.lead_id)
     name = (lead.display_name or "there").split(" ")[0]
@@ -133,6 +151,15 @@ async def _body(
         lines.append(
             f"Balance still due: {display(due, cur)}." if due else "This invoice is now fully paid."
         )
+    elif kind == "refund" and refund is not None:
+        lines.append(
+            f"We have refunded {display(refund.amount_minor, cur)} of your payment "
+            f"{payment.receipt_number} for invoice {inv.number}."
+        )
+        if refund.method == "gateway":
+            lines.append(
+                "It goes back to the card or account you paid from; banks can take a few days."
+            )
     elif kind == "reminder":
         nxt = await db.scalar(
             select(Installment)
@@ -192,10 +219,11 @@ async def send(db: AsyncSession, message_id: uuid.UUID) -> str:
         return msg.status
     entity = await db.get(BillingEntity, inv.entity_id)
     payment = await db.get(Payment, msg.payment_id) if msg.payment_id else None
+    refund = await db.get(Refund, msg.refund_id) if msg.refund_id else None
     files = []
     if msg.kind in ("invoice", "reminder", "void"):
         files.append(mailbox.Attachment(f"{inv.number}.pdf", await docs.invoice_pdf(db, inv)))
-    elif payment is not None:
+    elif payment is not None and msg.kind == "receipt":
         files.append(
             mailbox.Attachment(f"{payment.receipt_number}.pdf", await docs.receipt_pdf(db, payment))
         )
@@ -203,7 +231,7 @@ async def send(db: AsyncSession, message_id: uuid.UUID) -> str:
         box(account),
         msg.to_address,
         msg.subject,
-        await _body(db, msg.kind, inv, entity, payment),
+        await _body(db, msg.kind, inv, entity, payment, refund),
         files,
     )
     try:
@@ -219,6 +247,7 @@ async def send(db: AsyncSession, message_id: uuid.UUID) -> str:
         "receipt": "Receipt",
         "reminder": "Reminder",
         "void": "Cancellation",
+        "refund": "Refund note",
     }
     await L.log(
         db,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Copy, Download, FileText, Link2, Mail, MessageCircle, Plus, Receipt, Repeat, Trash2, Undo2, Wallet } from "lucide-react";
+import { Ban, Copy, Download, FileText, Link2, Mail, MessageCircle, Plus, Receipt, Repeat, RotateCcw, Trash2, Undo2, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -407,7 +407,9 @@ function Issued({ inv }: { inv: Invoice }) {
   const refresh = useRefreshMoney();
   const [paying, setPaying] = useState(false);
   const [voiding, setVoiding] = useState(false);
+  const [refunding, setRefunding] = useState<Invoice["payments"][number] | null>(null);
   const open = inv.status === "issued" || inv.status === "partly_paid";
+  const expiredLinks = inv.links.filter((l) => l.status === "expired");
   const activeLinks = inv.links.filter((l) => l.status === "active");
   const canLink = open && inv.pay_link && Boolean(inv.gateway) && can("invoices.create");
 
@@ -518,7 +520,7 @@ function Issued({ inv }: { inv: Invoice }) {
           <Schedule inv={inv} onLink={canLink ? (id) => makeLink(inv.installments.length > 1 ? id : null) : undefined} />
           {open && inv.pay_link && !inv.gateway && (
             <p className="text-[11px] text-muted-foreground">
-              Payment links need Razorpay or Stripe connected in{" "}
+              Payment links need Razorpay, Stripe or Nomod connected in{" "}
               <Link href="/settings/money" className="underline">
                 Settings → Money
               </Link>
@@ -529,7 +531,10 @@ function Issued({ inv }: { inv: Invoice }) {
             <ul className="space-y-1 text-xs">
               {activeLinks.map((l) => (
                 <li key={l.id} className="flex items-center gap-2">
-                  <span className="text-muted-foreground">Link {formatMoney(l.amount_minor, inv.currency)}:</span>
+                  <span className="text-muted-foreground">
+                    Link {formatMoney(l.amount_minor, inv.currency)}
+                    {l.expires_at && ` (expires ${day(l.expires_at.slice(0, 10))})`}:
+                  </span>
                   <a href={l.url} target="_blank" rel="noopener noreferrer" className="truncate text-primary hover:underline">
                     {l.url}
                   </a>
@@ -539,6 +544,12 @@ function Issued({ inv }: { inv: Invoice }) {
                 </li>
               ))}
             </ul>
+          )}
+          {open && expiredLinks.length > 0 && activeLinks.length === 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-300" data-link-expired>
+              {expiredLinks.length === 1 ? "A payment link" : `${expiredLinks.length} payment links`} expired unpaid
+              {canLink && " — create a new one above"}.
+            </p>
           )}
         </Section>
         <Section title="Payments">
@@ -558,6 +569,11 @@ function Issued({ inv }: { inv: Invoice }) {
                     </span>
                   )}
                   {p.status === "reversed" && <span className="text-red-700 dark:text-red-300">Reversed: {p.reverse_reason}</span>}
+                  {(p.refunded_minor ?? 0) > 0 && (
+                    <span className="text-amber-700 dark:text-amber-300" data-refunded>
+                      {p.refunded_minor === p.amount_minor ? "Refunded in full" : `Refunded ${formatMoney(p.refunded_minor ?? 0, p.currency)}`}
+                    </span>
+                  )}
                   <span className="ms-auto flex items-center gap-1">
                     <Button size="sm" variant="ghost" className="h-7" onClick={() => openPdf("receipt", p.id).catch((e) => toast.error(e.message))}>
                       <Receipt /> {p.receipt_number}
@@ -567,7 +583,12 @@ function Issued({ inv }: { inv: Invoice }) {
                         Proof
                       </Button>
                     )}
-                    {p.status === "ok" && can("payments.reverse") && (
+                    {p.status === "ok" && can("refunds.create") && (p.refunded_minor ?? 0) < p.amount_minor && (
+                      <Button size="sm" variant="ghost" className="h-7" onClick={() => setRefunding(p)}>
+                        <RotateCcw /> Refund
+                      </Button>
+                    )}
+                    {p.status === "ok" && can("payments.reverse") && !p.refunded_minor && (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -585,6 +606,38 @@ function Issued({ inv }: { inv: Invoice }) {
                       </Button>
                     )}
                   </span>
+                  {(p.refunds ?? []).length > 0 && (
+                    <ul className="w-full space-y-1 ps-4 text-muted-foreground">
+                      {(p.refunds ?? []).map((r) => (
+                        <li key={r.id} className={cn("flex flex-wrap items-center gap-2", r.status === "cancelled" && "line-through opacity-60")} data-refund={r.id}>
+                          <RotateCcw className="size-3" />
+                          <span className="tabular-nums">{formatMoney(r.amount_minor, r.currency)}</span>
+                          <span>{METHOD_LABEL[r.method] ?? r.method}</span>
+                          <span>{day(r.refunded_on)}</span>
+                          <span>{r.reason}</span>
+                          {r.reference && <span>Ref {r.reference}</span>}
+                          {r.status === "cancelled" && <span className="no-underline">Cancelled: {r.cancel_reason}</span>}
+                          {r.status === "ok" && can("refunds.create") && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="ms-auto h-6 text-muted-foreground hover:text-destructive"
+                              onClick={async () => {
+                                const reason = prompt("Why is this refund entry cancelled? (for example: entered twice)");
+                                if (!reason?.trim()) return;
+                                await run(async () => {
+                                  unwrap(await api.POST("/api/v1/refunds/{refund_id}/cancel", { params: { path: { refund_id: r.id } }, body: { reason } }));
+                                  refresh();
+                                }, "Refund entry cancelled");
+                              }}
+                            >
+                              Cancel entry
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>
@@ -598,6 +651,12 @@ function Issued({ inv }: { inv: Invoice }) {
             <dd className="font-semibold tabular-nums">{formatMoney(inv.total_minor, inv.currency)}</dd>
             <dt className="text-muted-foreground">Paid</dt>
             <dd className="tabular-nums">{formatMoney(inv.paid_minor, inv.currency)}</dd>
+            {(inv.refunded_minor ?? 0) > 0 && (
+              <>
+                <dt className="text-muted-foreground">Refunded</dt>
+                <dd className="tabular-nums text-amber-700 dark:text-amber-300">{formatMoney(inv.refunded_minor ?? 0, inv.currency)}</dd>
+              </>
+            )}
             <dt className="text-muted-foreground">Due</dt>
             <dd className={cn("tabular-nums", inv.overdue_minor > 0 && "font-semibold text-red-700 dark:text-red-300")}>
               {formatMoney(inv.status === "void" ? 0 : inv.total_minor - inv.paid_minor, inv.currency)}
@@ -661,6 +720,7 @@ function Issued({ inv }: { inv: Invoice }) {
       </div>
       {paying && <RecordPayment inv={inv} onClose={() => setPaying(false)} />}
       {voiding && <VoidDialog inv={inv} onClose={() => setVoiding(false)} />}
+      {refunding && <RefundDialog payment={refunding} onClose={() => setRefunding(null)} />}
     </div>
   );
 }
@@ -734,6 +794,83 @@ function RecordPayment({ inv, onClose }: { inv: Invoice; onClose: () => void }) 
           </Button>
           <Button disabled={busy} onClick={submit}>
             Record payment
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RefundDialog({ payment, onClose }: { payment: Invoice["payments"][number]; onClose: () => void }) {
+  const refresh = useRefreshMoney();
+  const left = payment.amount_minor - (payment.refunded_minor ?? 0);
+  const [amount, setAmount] = useState(moneyInput(left, payment.currency));
+  const [method, setMethod] = useState<"gateway" | (typeof METHODS)[number]["value"]>(payment.method === "gateway" ? "gateway" : "bank");
+  const [refundedOn, setRefundedOn] = useState(todayIso());
+  const [reason, setReason] = useState("");
+  const [reference, setReference] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    const minor = parseMoney(amount, payment.currency);
+    if (!minor) return toast.error("Enter the amount sent back");
+    if (minor > left) return toast.error(`Only ${formatMoney(left, payment.currency)} is left to refund on this payment`);
+    setBusy(true);
+    await run(async () => {
+      unwrap(
+        await api.POST("/api/v1/payments/{payment_id}/refunds", {
+          params: { path: { payment_id: payment.id } },
+          body: { amount_minor: minor, method, refunded_on: refundedOn, reason, reference: reference || null },
+        }),
+      );
+      refresh();
+      onClose();
+    }, "Refund recorded");
+    setBusy(false);
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Refund on receipt {payment.receipt_number}</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
+          Send the money back first (on the gateway&apos;s dashboard or by bank), then record it here. Up to {formatMoney(left, payment.currency)} can be refunded. The amount is not asked for again.
+        </p>
+        <div className="grid gap-3 text-sm sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="refund-amount">Amount ({payment.currency})</Label>
+            <Input id="refund-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="refund-method">How it was sent back</Label>
+            <NativeSelect id="refund-method" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
+              <option value="gateway">Back through the payment gateway</option>
+              {METHODS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="refund-date">Refunded on</Label>
+            <Input id="refund-date" type="date" max={todayIso()} value={refundedOn} onChange={(e) => setRefundedOn(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="refund-ref">Reference</Label>
+            <Input id="refund-ref" value={reference} onChange={(e) => setReference(e.target.value)} />
+          </div>
+          <div className="space-y-1 sm:col-span-2">
+            <Label htmlFor="refund-reason">Why (required)</Label>
+            <Textarea id="refund-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: course changed, joined a cheaper batch" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={busy || !reason.trim()} onClick={submit}>
+            Record refund
           </Button>
         </DialogFooter>
       </DialogContent>

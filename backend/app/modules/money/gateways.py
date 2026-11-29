@@ -13,6 +13,9 @@ signed webhooks and, nightly, asks about links still open (in case a webhook was
   over "id.timestamp.body", key = base64 after `whsec_`, 5-minute window). A `charge.completed`
   webhook does not name the link, so Core asks Nomod for the charges of its open links
   (`GET /charges?link_id=`). Built from Nomod's docs; not yet tried live.
+- Refunds made on the gateway's own dashboard (CR-07): Razorpay `refund.processed`
+  (payload.refund.entity), Stripe `refund.created` / `refund.updated` with status succeeded
+  (matched by payment_intent). Nomod's refund payload is not documented, so it is not read.
 """
 
 import base64
@@ -59,11 +62,22 @@ class Paid:
 
 
 @dataclass(frozen=True)
+class Refunded:
+    """A refund the gateway says it made, of one of its payments (CR-07)."""
+
+    refund_id: str
+    payment_id: str
+    amount_minor: int
+    currency: str
+
+
+@dataclass(frozen=True)
 class Webhook:
     event_id: str
     event_type: str
     payload: dict
     paid: Paid | None  # None: an event we do not act on
+    refund: "Refunded | None" = None  # CR-07: a refund made on the gateway's dashboard
     # The gateway says something was paid but not which link (Nomod): ask about open links
     # in this currency and amount.
     check_open: tuple[str, int] | None = None
@@ -167,7 +181,18 @@ class Razorpay:
                 amount_minor=int(pay["amount"]),
                 currency=pay["currency"],
             )
-        return Webhook(event_id=event_id, event_type=event_type, payload=data, paid=paid)
+        refund = None
+        if event_type == "refund.processed":  # CR-07: refunded on Razorpay's dashboard
+            r = data["payload"]["refund"]["entity"]
+            refund = Refunded(
+                refund_id=r["id"],
+                payment_id=r["payment_id"],
+                amount_minor=int(r["amount"]),
+                currency=r["currency"],
+            )
+        return Webhook(
+            event_id=event_id, event_type=event_type, payload=data, paid=paid, refund=refund
+        )
 
 
 # ---------- Stripe ----------
@@ -269,7 +294,21 @@ class Stripe:
                 amount_minor=int(obj["amount_total"]),
                 currency=obj["currency"].upper(),
             )
-        return Webhook(event_id=data["id"], event_type=event_type, payload=data, paid=paid)
+        refund = None
+        if (
+            event_type in ("refund.created", "refund.updated")
+            and obj.get("status") == "succeeded"
+            and obj.get("payment_intent")
+        ):  # CR-07: refunded on Stripe's dashboard
+            refund = Refunded(
+                refund_id=obj["id"],
+                payment_id=obj["payment_intent"],
+                amount_minor=int(obj["amount"]),
+                currency=obj["currency"].upper(),
+            )
+        return Webhook(
+            event_id=data["id"], event_type=event_type, payload=data, paid=paid, refund=refund
+        )
 
 
 # ---------- Nomod ----------

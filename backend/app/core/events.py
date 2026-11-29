@@ -62,6 +62,8 @@ CATALOGUE: dict[str, str] = {
     "invoice.created": "money",  # step 6 (Decision log #34): fired when issued
     "invoice.voided": "money",
     "payment.reversed": "money",
+    "payment.refunded": "money",  # CR-07
+    "payment_link.expired": "money",  # CR-07
     "payment.due": "money",
     "payment.received": "money",
     "quote.sent": "money",  # CR-03

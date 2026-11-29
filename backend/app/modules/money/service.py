@@ -685,6 +685,8 @@ async def reverse(db: AsyncSession, actor: CurrentUser, payment: Payment, reason
     )
     if payment.status == "reversed":
         raise Conflict("This payment is already reversed")
+    if payment.refunded_minor:
+        raise Conflict("This payment has refunds. Cancel them first, then reverse it.")
     for alloc in (
         await db.scalars(
             select(PaymentAllocation).where(PaymentAllocation.payment_id == payment.id)

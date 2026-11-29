@@ -7658,7 +7658,7 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 59,
+            "maxItems": 61,
             "minItems": 1,
             "title": "Events",
             "type": "array"
@@ -7765,7 +7765,7 @@
                 "items": {
                   "type": "string"
                 },
-                "maxItems": 59,
+                "maxItems": 61,
                 "minItems": 1,
                 "type": "array"
               },
@@ -11030,6 +11030,11 @@
             "title": "Payments",
             "type": "array"
           },
+          "refunded_minor": {
+            "default": 0,
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
           "repeat_months": {
             "anyOf": [
               {
@@ -11485,6 +11490,11 @@
           },
           "paid_minor": {
             "title": "Paid Minor",
+            "type": "integer"
+          },
+          "refunded_minor": {
+            "default": 0,
+            "title": "Refunded Minor",
             "type": "integer"
           },
           "status": {
@@ -15067,6 +15077,14 @@
             "title": "Overdue",
             "type": "array"
           },
+          "refunded": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "title": "Refunded",
+            "type": "array"
+          },
           "top_overdue": {
             "items": {
               "$ref": "#/components/schemas/Debtor"
@@ -15112,11 +15130,26 @@
                 "invoice",
                 "receipt",
                 "reminder",
-                "void"
+                "void",
+                "refund"
               ]
             },
             "title": "Money Emails",
             "type": "object"
+          },
+          "money_link_expiry_days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 7,
+            "title": "Money Link Expiry Days"
           },
           "money_overdue_every_days": {
             "maximum": 60.0,
@@ -16688,6 +16721,18 @@
             "title": "Currency",
             "type": "string"
           },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
           "gateway": {
             "title": "Gateway",
             "type": "string"
@@ -16862,6 +16907,30 @@
               }
             ],
             "title": "Reference"
+          },
+          "refunded_base_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded Base Minor"
+          },
+          "refunded_minor": {
+            "default": 0,
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
+          "refunds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RefundOut"
+            },
+            "title": "Refunds",
+            "type": "array"
           },
           "reverse_reason": {
             "anyOf": [
@@ -19179,6 +19248,196 @@
           "recovery_codes"
         ],
         "title": "RecoveryCodesOut",
+        "type": "object"
+      },
+      "RefundIn": {
+        "properties": {
+          "amount_minor": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "gateway",
+              "bank",
+              "upi",
+              "cash",
+              "cheque",
+              "card",
+              "other"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "refunded_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded On"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "method",
+          "reason"
+        ],
+        "title": "RefundIn",
+        "type": "object"
+      },
+      "RefundOut": {
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice_id": {
+            "format": "uuid",
+            "title": "Invoice Id",
+            "type": "string"
+          },
+          "invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Number"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Number"
+          },
+          "recorded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By Name"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "refunded_on": {
+            "format": "date",
+            "title": "Refunded On",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "payment_id",
+          "invoice_id",
+          "amount_minor",
+          "currency",
+          "method",
+          "refunded_on",
+          "reason",
+          "reference",
+          "status",
+          "cancel_reason",
+          "created_at"
+        ],
+        "title": "RefundOut",
         "type": "object"
       },
       "RegFormField": {
@@ -48619,6 +48878,65 @@
         ]
       }
     },
+    "/api/v1/payments/{payment_id}/refunds": {
+      "post": {
+        "description": "CR-07: record money sent back to the customer (Core does not send it).",
+        "operationId": "money-refund_payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Refund Payment",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/api/v1/payments/{payment_id}/reverse": {
       "post": {
         "operationId": "money-reverse_payment",
@@ -51386,6 +51704,152 @@
         "summary": "Add Note",
         "tags": [
           "records"
+        ]
+      }
+    },
+    "/api/v1/refunds": {
+      "get": {
+        "operationId": "money-list_refunds",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RefundOut"
+                  },
+                  "title": "Response Money-List Refunds",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Refunds",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/refunds/{refund_id}/cancel": {
+      "post": {
+        "operationId": "money-cancel_refund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "refund_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Refund Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Refund",
+        "tags": [
+          "money"
         ]
       }
     },

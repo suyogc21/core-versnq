@@ -193,7 +193,8 @@ class InBase(BaseModel):
 class MoneyNumbers(BaseModel):
     invoiced: list[Amount]
     invoices_issued: int
-    collected: list[Amount]
+    collected: list[Amount]  # net of refunds (CR-07)
+    refunded: list[Amount] = []  # CR-07: refunds made in the period
     due: list[Amount]
     overdue: list[Amount]
     due_next_30_days: list[Amount]

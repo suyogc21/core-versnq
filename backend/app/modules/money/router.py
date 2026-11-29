@@ -25,7 +25,7 @@ from app.modules.crm import leads as L
 from app.modules.crm.deps import CRM, audit
 from app.modules.crm.models import Customer, Deal, Lead, StoredFile
 from app.modules.crm.setup import ensure_crm_setup
-from app.modules.money import calc, docs, gateways, links, mailbox, messages
+from app.modules.money import calc, docs, gateways, links, mailbox, messages, refunds
 from app.modules.money import service as S
 from app.modules.money.models import (
     BillingEntity,
@@ -37,6 +37,7 @@ from app.modules.money.models import (
     MoneyMessage,
     Payment,
     PaymentLink,
+    Refund,
     TaxRate,
 )
 from app.modules.money.setup import ensure_money_setup
@@ -552,7 +553,9 @@ class MoneySettings(BaseModel):
     money_reminder_before_days: int = Field(ge=0, le=30)
     money_overdue_every_days: int = Field(ge=1, le=60)
     money_default_pay: Literal["link", "direct", "both"]
-    money_emails: dict[Literal["invoice", "receipt", "reminder", "void"], bool]
+    money_emails: dict[Literal["invoice", "receipt", "reminder", "void", "refund"], bool]
+    # CR-07: new payment links expire after this many days; empty: never.
+    money_link_expiry_days: int | None = Field(default=7, ge=1, le=365)
 
 
 @router.get("/money/settings", response_model=MoneySettings)
@@ -564,6 +567,7 @@ async def get_money_settings(db: MoneyDb, actor: ActiveUser):
         money_overdue_every_days=s.money_overdue_every_days,
         money_default_pay=s.money_default_pay,
         money_emails={k: bool((s.money_emails or {}).get(k, True)) for k in messages.KINDS},
+        money_link_expiry_days=s.money_link_expiry_days,
     )
 
 
@@ -575,6 +579,7 @@ async def save_money_settings(body: MoneySettings, db: MoneyDb, actor: Settings)
     s.money_overdue_every_days = body.money_overdue_every_days
     s.money_default_pay = body.money_default_pay
     s.money_emails = {k: body.money_emails.get(k, True) for k in messages.KINDS}
+    s.money_link_expiry_days = body.money_link_expiry_days
     await db.flush()
     await audit(
         db,
@@ -624,6 +629,26 @@ class InstallmentOut(BaseModel):
     state: str = "due"
 
 
+class RefundOut(BaseModel):
+    model_config = {"from_attributes": True}
+    id: uuid.UUID
+    payment_id: uuid.UUID
+    invoice_id: uuid.UUID
+    amount_minor: int
+    currency: str
+    method: str
+    refunded_on: date
+    reason: str
+    reference: str | None
+    status: str
+    cancel_reason: str | None
+    recorded_by_name: str | None = None
+    receipt_number: str | None = None
+    invoice_number: str | None = None
+    customer_name: str | None = None
+    created_at: datetime
+
+
 class PaymentOut(BaseModel):
     model_config = {"from_attributes": True}
     id: uuid.UUID
@@ -646,6 +671,10 @@ class PaymentOut(BaseModel):
     base_currency: str | None = None
     base_minor: int | None = None
     fx_on: date | None = None
+    # CR-07: money sent back, and the refund entries
+    refunded_minor: int = 0
+    refunded_base_minor: int | None = None
+    refunds: list[RefundOut] = []
 
 
 class PaymentLinkOut(BaseModel):
@@ -657,6 +686,7 @@ class PaymentLinkOut(BaseModel):
     currency: str
     url: str
     status: str
+    expires_at: datetime | None = None
     created_at: datetime
 
 
@@ -686,6 +716,7 @@ class InvoiceRow(BaseModel):
     due_date: date | None
     total_minor: int
     paid_minor: int
+    refunded_minor: int = 0  # CR-07
     customer_name: str | None = None
     customer_number: str | None = None
     owner_name: str | None = None
@@ -865,6 +896,16 @@ async def _payments_out(db, pays: list[Payment]) -> list[PaymentOut]:
             await db.scalars(select(Lead).where(Lead.id.in_({p.lead_id for p in pays})))
         ).all()
     }
+    by_payment: dict[uuid.UUID, list[RefundOut]] = {}
+    refund_rows = (
+        await db.scalars(
+            select(Refund)
+            .where(Refund.payment_id.in_([p.id for p in pays]))
+            .order_by(Refund.created_at)
+        )
+    ).all()
+    for r in await _refunds_out(db, list(refund_rows)):
+        by_payment.setdefault(r.payment_id, []).append(r)
     return [
         PaymentOut.model_validate(p).model_copy(
             update={
@@ -872,9 +913,60 @@ async def _payments_out(db, pays: list[Payment]) -> list[PaymentOut]:
                 "recorded_by_name": names.get(p.recorded_by_user_id),
                 "invoice_number": invs[p.invoice_id].number if p.invoice_id in invs else None,
                 "customer_name": leads.get(p.lead_id),
+                "refunds": by_payment.get(p.id, []),
             }
         )
         for p in pays
+    ]
+
+
+async def _refunds_out(db, rows: list[Refund]) -> list[RefundOut]:
+    if not rows:
+        return []
+    names = dict(
+        (
+            await db.execute(
+                select(User.id, User.name).where(
+                    User.id.in_({r.recorded_by_user_id for r in rows} - {None})
+                )
+            )
+        ).all()
+    )
+    pays = dict(
+        (
+            await db.execute(
+                select(Payment.id, Payment.receipt_number).where(
+                    Payment.id.in_({r.payment_id for r in rows})
+                )
+            )
+        ).all()
+    )
+    invs = dict(
+        (
+            await db.execute(
+                select(Invoice.id, Invoice.number).where(
+                    Invoice.id.in_({r.invoice_id for r in rows})
+                )
+            )
+        ).all()
+    )
+    leads = dict(
+        (
+            await db.execute(
+                select(Lead.id, Lead.display_name).where(Lead.id.in_({r.lead_id for r in rows}))
+            )
+        ).all()
+    )
+    return [
+        RefundOut.model_validate(r).model_copy(
+            update={
+                "recorded_by_name": names.get(r.recorded_by_user_id),
+                "receipt_number": pays.get(r.payment_id),
+                "invoice_number": invs.get(r.invoice_id),
+                "customer_name": leads.get(r.lead_id),
+            }
+        )
+        for r in rows
     ]
 
 
@@ -1287,6 +1379,84 @@ async def _payment(db, actor: CurrentUser, payment_id: uuid.UUID) -> Payment:
     if p is None:
         raise NotFound("Payment not found")
     return p
+
+
+class RefundIn(BaseModel):
+    amount_minor: int = Field(gt=0)
+    method: Literal["gateway", "bank", "upi", "cash", "cheque", "card", "other"]
+    refunded_on: date | None = None
+    reason: str = Field(min_length=1, max_length=500)
+    reference: str | None = Field(default=None, max_length=120)
+
+
+@router.post(
+    "/payments/{payment_id}/refunds",
+    response_model=InvoiceDetail,
+    status_code=status.HTTP_201_CREATED,
+)
+async def refund_payment(payment_id: uuid.UUID, body: RefundIn, db: MoneyDb, actor: ActiveUser):
+    """CR-07: record money sent back to the customer (Core does not send it)."""
+    p = await _payment(db, actor, payment_id)
+    r = await refunds.record(
+        db,
+        actor,
+        p,
+        amount=body.amount_minor,
+        method=body.method,
+        refunded_on=body.refunded_on or await S.company_today(db),
+        reason=body.reason,
+        reference=body.reference,
+    )
+    await audit(
+        db,
+        actor,
+        "payment.refunded",
+        "refund",
+        r.id,
+        after={"amount_minor": r.amount_minor, "currency": r.currency, "reason": r.reason},
+    )
+    return await _detail(db, await db.get(Invoice, p.invoice_id))
+
+
+@router.get("/refunds", response_model=list[RefundOut])
+async def list_refunds(
+    db: MoneyDb,
+    actor: ActiveUser,
+    since: date | None = None,
+    until: date | None = None,
+    limit: int = Query(100, ge=1, le=500),
+):
+    S.need(actor, "invoices.read")
+    where = [await S.visible(db, actor)]
+    if since:
+        where.append(Refund.refunded_on >= since)
+    if until:
+        where.append(Refund.refunded_on <= until)
+    rows = (
+        await db.scalars(
+            select(Refund)
+            .join(Lead, Lead.id == Refund.lead_id)
+            .where(*where)
+            .order_by(Refund.refunded_on.desc(), Refund.created_at.desc())
+            .limit(limit)
+        )
+    ).all()
+    return await _refunds_out(db, list(rows))
+
+
+@router.post("/refunds/{refund_id}/cancel", response_model=InvoiceDetail)
+async def cancel_refund(refund_id: uuid.UUID, body: ReasonIn, db: MoneyDb, actor: ActiveUser):
+    S.need(actor, "invoices.read")
+    r = await db.scalar(
+        select(Refund)
+        .join(Lead, Lead.id == Refund.lead_id)
+        .where(Refund.id == refund_id, await S.visible(db, actor))
+    )
+    if r is None:
+        raise NotFound("Refund not found")
+    await refunds.cancel(db, actor, r, body.reason)
+    await audit(db, actor, "refund.cancelled", "refund", r.id, after={"reason": body.reason})
+    return await _detail(db, await db.get(Invoice, r.invoice_id))
 
 
 @router.post("/payments/{payment_id}/reverse", response_model=InvoiceDetail)

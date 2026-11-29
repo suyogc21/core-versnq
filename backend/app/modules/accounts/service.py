@@ -168,7 +168,7 @@ async def rollup(db: AsyncSession, account_ids: list[uuid.UUID]) -> dict:
     )
     collected = (
         await db.execute(
-            select(Payment.currency, func.sum(Payment.amount_minor))
+            select(Payment.currency, func.sum(Payment.amount_minor - Payment.refunded_minor))
             .where(
                 Payment.lead_id.in_(ids),
                 Payment.status == "ok",

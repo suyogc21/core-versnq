@@ -156,6 +156,12 @@ CR03_SYSTEM_TYPES = [
     {"key": "quote_sent", "label": "Quote sent", "icon": "file-text", "loggable": False},
     {"key": "quote_answered", "label": "Quote answered", "icon": "file-check", "loggable": False},
 ]
+# Refunds and link expiry (CR-07); frozen copy in migration 0055.
+CR07_SYSTEM_TYPES = [
+    {"key": "payment_refunded", "label": "Payment refunded", "icon": "undo-2", "loggable": False},
+    {"key": "payment_link_expired", "label": "Payment link expired", "icon": "link-2-off",
+     "loggable": False},
+]  # fmt: skip
 # SMS (finishing plan, batch 5d); frozen copy in migration 0046.
 BATCH5D_SYSTEM_TYPES = [
     {"key": "sms_sent", "label": "SMS sent", "icon": "message-square", "loggable": False},
@@ -199,6 +205,7 @@ def system_activity_types(dispositions: list[str]) -> list[dict]:
         *BATCH5D_SYSTEM_TYPES,
         *CR04_SYSTEM_TYPES,
         *CR03_SYSTEM_TYPES,
+        *CR07_SYSTEM_TYPES,
     ]
 
 

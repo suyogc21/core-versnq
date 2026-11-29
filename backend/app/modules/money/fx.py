@@ -124,10 +124,15 @@ async def lock(db: AsyncSession, payment: Payment, base: str | None = None) -> b
     found = await rate(db, payment.currency, base, payment.paid_on)
     if found is None:
         payment.fx_rate = payment.base_currency = payment.base_minor = payment.fx_on = None
+        payment.refunded_base_minor = None
         return False
     payment.fx_rate, payment.fx_on = found
     payment.base_currency = base
     payment.base_minor = convert(payment.amount_minor, payment.currency, base, found[0])
+    # CR-07: refunds at the same rate, so a full refund takes back exactly base_minor.
+    payment.refunded_base_minor = convert(
+        payment.refunded_minor or 0, payment.currency, base, found[0]
+    )
     return True
 
 
