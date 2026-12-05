@@ -61,6 +61,7 @@ CATALOGUE: dict[str, tuple[str, str]] = {
     "quotes.read": ("money", "See quotes"),  # CR-03, migration 0053
     "quotes.create": ("money", "Make and send quotes for leads you can see"),  # CR-03
     "refunds.create": ("money", "Record refunds of payments"),  # CR-07, migration 0055
+    "targets.manage": ("crm", "Set sales and activity targets for your team"),  # CR-10
     "ace.console_login": (
         "settings",
         "Sign people in to ACE's console with their one-time code (only for ACE's key)",
@@ -75,6 +76,7 @@ ALL_CODES = frozenset(CATALOGUE)
 DEFAULT_GRANTS: dict[str, set[str]] = {
     "admin": set(ALL_CODES - KEY_ONLY),
     "sales_manager": {
+        "targets.manage",
         "quotes.read",
         "quotes.create",
         "users.read",

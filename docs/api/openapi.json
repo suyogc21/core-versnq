@@ -14948,6 +14948,52 @@
         "title": "MethodAmount",
         "type": "object"
       },
+      "MetricProgress": {
+        "properties": {
+          "actual": {
+            "title": "Actual",
+            "type": "integer"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "integer"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "integer"
+          },
+          "unconverted": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Unconverted",
+            "type": "object"
+          }
+        },
+        "required": [
+          "metric",
+          "period",
+          "target",
+          "actual",
+          "expected",
+          "status"
+        ],
+        "title": "MetricProgress",
+        "type": "object"
+      },
       "ModuleOut": {
         "properties": {
           "core": {
@@ -17082,25 +17128,6 @@
         "title": "PermissionOut",
         "type": "object"
       },
-      "Person": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "Person",
-        "type": "object"
-      },
       "PersonIn": {
         "properties": {
           "note": {
@@ -17280,6 +17307,33 @@
           "last_touch"
         ],
         "title": "PersonOut",
+        "type": "object"
+      },
+      "PersonProgress": {
+        "properties": {
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricProgress"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "metrics"
+        ],
+        "title": "PersonProgress",
         "type": "object"
       },
       "PhoneMeOut": {
@@ -17892,6 +17946,41 @@
           "code"
         ],
         "title": "ProductRef",
+        "type": "object"
+      },
+      "ProgressOut": {
+        "properties": {
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonProgress"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "total": {
+            "items": {
+              "$ref": "#/components/schemas/MetricProgress"
+            },
+            "title": "Total",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base_currency",
+          "today",
+          "people",
+          "total"
+        ],
+        "title": "ProgressOut",
         "type": "object"
       },
       "PublicCompany": {
@@ -23771,6 +23860,104 @@
         "title": "Target",
         "type": "object"
       },
+      "TargetIn": {
+        "properties": {
+          "metric": {
+            "enum": [
+              "calls",
+              "follow_ups",
+              "deals_won",
+              "booked",
+              "collected"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "user_id",
+          "metric"
+        ],
+        "title": "TargetIn",
+        "type": "object"
+      },
+      "TargetsIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TargetIn"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TargetsIn",
+        "type": "object"
+      },
+      "TargetsOut": {
+        "properties": {
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__targets__router__Person"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_currency",
+          "today",
+          "month",
+          "metrics",
+          "people"
+        ],
+        "title": "TargetsOut",
+        "type": "object"
+      },
       "TaskIn": {
         "properties": {
           "deal_id": {
@@ -28603,6 +28790,25 @@
         "title": "NoteIn",
         "type": "object"
       },
+      "app__modules__engage__inbox_router__Person": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Person",
+        "type": "object"
+      },
       "app__modules__money__quotes__SendIn": {
         "properties": {
           "email": {
@@ -28770,6 +28976,45 @@
           "permissions"
         ],
         "title": "RoleOut",
+        "type": "object"
+      },
+      "app__modules__targets__router__Person": {
+        "properties": {
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "targets": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Targets",
+            "type": "object"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "targets",
+          "editable"
+        ],
+        "title": "Person",
         "type": "object"
       },
       "app__modules__teams__router__MemberIn": {
@@ -38963,7 +39208,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Person"
+                    "$ref": "#/components/schemas/app__modules__engage__inbox_router__Person"
                   },
                   "title": "Response Inbox-Inbox People",
                   "type": "array"
@@ -55551,6 +55796,130 @@
         "summary": "Merge Tag",
         "tags": [
           "organise"
+        ]
+      }
+    },
+    "/api/v1/targets": {
+      "get": {
+        "operationId": "targets-get_targets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Targets",
+        "tags": [
+          "targets"
+        ]
+      },
+      "put": {
+        "description": "A change applies from today (daily metrics) or this month (monthly); the past keeps\nthe target it had.",
+        "operationId": "targets-set_targets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Targets",
+        "tags": [
+          "targets"
+        ]
+      }
+    },
+    "/api/v1/targets/progress": {
+      "get": {
+        "operationId": "targets-progress",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "me",
+              "enum": [
+                "me",
+                "team",
+                "business"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Progress",
+        "tags": [
+          "targets"
         ]
       }
     },

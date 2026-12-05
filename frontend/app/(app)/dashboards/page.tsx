@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { TargetProgress } from "@/components/crm/targets";
 import { PageHeader } from "@/components/app/app-shell";
 import { NativeSelect } from "@/components/app/native-select";
 import { Input } from "@/components/ui/input";
@@ -187,6 +188,7 @@ function Me({ q }: { q: PeriodQuery }) {
   const { current: cur, previous: prev, now } = d.data;
   return (
     <>
+      <TargetProgress scope="me" />
       <Grid>
         <HeadlineTiles cur={cur} prev={prev} period={d.data.period} owner="me" />
       </Grid>
@@ -212,6 +214,7 @@ function Team({ q }: { q: PeriodQuery }) {
   return (
     <>
       <p className="text-xs text-muted-foreground">{t.everyone ? "Everyone in the company." : "You and your team."}</p>
+      <TargetProgress scope="team" />
       <Grid>
         <HeadlineTiles cur={t.current} prev={t.previous} period={p} />
       </Grid>
@@ -295,6 +298,7 @@ function Business({ q }: { q: PeriodQuery }) {
   const pick = (list: Amount[]) => list.find((a) => a.currency === cur)?.minor ?? 0;
   return (
     <>
+      <TargetProgress scope="business" />
       <Grid>
         <HeadlineTiles cur={b.current} prev={b.previous} period={b.period} />
       </Grid>

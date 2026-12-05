@@ -65,6 +65,7 @@ async def test_me_lists_the_users_permissions(ws):
         "quotes.create",  # CR-03
         "quotes.read",
         "sequences.manage",
+        "targets.manage",  # CR-10
         "users.read",
     ]
     assert (

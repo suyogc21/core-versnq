@@ -7127,6 +7127,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Targets */
+        get: operations["targets-get_targets"];
+        /**
+         * Set Targets
+         * @description A change applies from today (daily metrics) or this month (monthly); the past keeps
+         *     the target it had.
+         */
+        put: operations["targets-set_targets"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/targets/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress */
+        get: operations["targets-progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks": {
         parameters: {
             query?: never;
@@ -13328,6 +13367,28 @@ export interface components {
             /** Minor */
             minor: number;
         };
+        /** MetricProgress */
+        MetricProgress: {
+            /** Actual */
+            actual: number;
+            /** Expected */
+            expected: number;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /** Status */
+            status: string;
+            /** Target */
+            target: number;
+            /**
+             * Unconverted
+             * @default {}
+             */
+            unconverted: {
+                [key: string]: number;
+            };
+        };
         /** ModuleOut */
         ModuleOut: {
             /** Core */
@@ -14037,16 +14098,6 @@ export interface components {
             /** Module */
             module: string;
         };
-        /** Person */
-        Person: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-        };
         /** PersonIn */
         PersonIn: {
             /** Note */
@@ -14098,6 +14149,18 @@ export interface components {
             strength: number | null;
             /** Unit Id */
             unit_id: string | null;
+        };
+        /** PersonProgress */
+        PersonProgress: {
+            /** Metrics */
+            metrics: components["schemas"]["MetricProgress"][];
+            /** Name */
+            name: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** PhoneMeOut */
         PhoneMeOut: {
@@ -14312,6 +14375,20 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Base Currency */
+            base_currency: string;
+            /** People */
+            people: components["schemas"]["PersonProgress"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Total */
+            total: components["schemas"]["MetricProgress"][];
         };
         /** PublicCompany */
         PublicCompany: {
@@ -16391,6 +16468,47 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** TargetIn */
+        TargetIn: {
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "calls" | "follow_ups" | "deals_won" | "booked" | "collected";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Value */
+            value?: number | null;
+        };
+        /** TargetsIn */
+        TargetsIn: {
+            /** Items */
+            items: components["schemas"]["TargetIn"][];
+        };
+        /** TargetsOut */
+        TargetsOut: {
+            /** Base Currency */
+            base_currency: string;
+            /** Metrics */
+            metrics: {
+                [key: string]: string;
+            };
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** People */
+            people: components["schemas"]["app__modules__targets__router__Person"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** TaskIn */
         TaskIn: {
             /** Deal Id */
@@ -17998,6 +18116,16 @@ export interface components {
              */
             mention_ids: string[];
         };
+        /** Person */
+        app__modules__engage__inbox_router__Person: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** SendIn */
         app__modules__money__quotes__SendIn: {
             /**
@@ -18061,6 +18189,22 @@ export interface components {
             permissions: string[];
             /** Scope */
             scope: string;
+        };
+        /** Person */
+        app__modules__targets__router__Person: {
+            /** Editable */
+            editable: boolean;
+            /** Name */
+            name: string;
+            /** Targets */
+            targets: {
+                [key: string]: number | null;
+            };
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** MemberIn */
         app__modules__teams__router__MemberIn: {
@@ -24112,7 +24256,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Person"][];
+                    "application/json": components["schemas"]["app__modules__engage__inbox_router__Person"][];
                 };
             };
         };
@@ -34014,6 +34158,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "targets-get_targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetsOut"];
+                };
+            };
+        };
+    };
+    "targets-set_targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "targets-progress": {
+        parameters: {
+            query?: {
+                scope?: "me" | "team" | "business";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
                 };
             };
             /** @description Validation Error */

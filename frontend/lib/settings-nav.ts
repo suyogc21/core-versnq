@@ -18,6 +18,7 @@ import {
   Users,
   UsersRound,
   Workflow,
+  Target,
 } from "lucide-react";
 
 /** Every settings page, its group and who may open it. The sidebar shows one "Settings"
@@ -81,6 +82,14 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     group: "People",
     permission: "roles.manage",
     icon: Shield,
+  },
+  {
+    href: "/settings/targets",
+    title: "Targets",
+    hint: "Daily calls and follow-ups, monthly deals, booked and collected, per person",
+    group: "People",
+    permission: "targets.manage",
+    icon: Target,
   },
   {
     href: "/settings/records",

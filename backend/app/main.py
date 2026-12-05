@@ -65,6 +65,7 @@ from app.modules.security.router import router as security_router
 from app.modules.settings.router import router as settings_router
 from app.modules.sms.router import public as sms_public_router
 from app.modules.sms.router import router as sms_router
+from app.modules.targets.router import router as targets_router
 from app.modules.teams.router import router as teams_router
 from app.modules.users.router import router as users_router
 from app.platform.staff.accounts import router as staff_accounts_router
@@ -144,6 +145,7 @@ app.include_router(extension_account_router)
 app.include_router(extension_router)
 app.include_router(whatsapp_router)
 app.include_router(team_alerts_router)  # CR-08
+app.include_router(targets_router)  # CR-10
 app.include_router(whatsapp_public_router)
 app.include_router(work_router)
 app.include_router(staff_accounts_router)
