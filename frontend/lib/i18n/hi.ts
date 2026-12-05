@@ -63,6 +63,9 @@ export const hi: Record<string, string> = {
   Outreach: "आउटरीच",
   Password: "पासवर्ड",
   People: "लोग",
+  "WhatsApp alerts": "WhatsApp अलर्ट",
+  "Your alerts (a new lead for you, a missed call, a payment that arrived) on your own WhatsApp, from your company's number.":
+    "आपके अलर्ट (आपके लिए नई लीड, मिस्ड कॉल, आया हुआ भुगतान) आपके अपने WhatsApp पर, आपकी कंपनी के नंबर से।",
   "Phone notifications": "फ़ोन सूचनाएँ",
   Profile: "प्रोफ़ाइल",
   "Recording calls, how long recordings are kept, calls from unknown numbers":

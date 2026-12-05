@@ -15221,6 +15221,59 @@
         "title": "MoveIn",
         "type": "object"
       },
+      "MyAlertsIO": {
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp_alerts": {
+            "default": true,
+            "title": "Whatsapp Alerts",
+            "type": "boolean"
+          }
+        },
+        "title": "MyAlertsIO",
+        "type": "object"
+      },
+      "MyAlertsOut": {
+        "properties": {
+          "company_on": {
+            "title": "Company On",
+            "type": "boolean"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "whatsapp_alerts": {
+            "default": true,
+            "title": "Whatsapp Alerts",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "company_on"
+        ],
+        "title": "MyAlertsOut",
+        "type": "object"
+      },
       "MyDashboard": {
         "properties": {
           "current": {
@@ -24243,6 +24296,115 @@
           "rates"
         ],
         "title": "TaxPreset",
+        "type": "object"
+      },
+      "TeamAlertsIO": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Kinds",
+            "type": "array"
+          },
+          "on": {
+            "default": false,
+            "title": "On",
+            "type": "boolean"
+          },
+          "quiet_from": {
+            "default": "21:00",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Quiet From",
+            "type": "string"
+          },
+          "quiet_to": {
+            "default": "08:00",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Quiet To",
+            "type": "string"
+          }
+        },
+        "title": "TeamAlertsIO",
+        "type": "object"
+      },
+      "TeamAlertsOut": {
+        "properties": {
+          "choices": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "object"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Kinds",
+            "type": "array"
+          },
+          "number_connected": {
+            "title": "Number Connected",
+            "type": "boolean"
+          },
+          "on": {
+            "default": false,
+            "title": "On",
+            "type": "boolean"
+          },
+          "quiet_from": {
+            "default": "21:00",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Quiet From",
+            "type": "string"
+          },
+          "quiet_to": {
+            "default": "08:00",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Quiet To",
+            "type": "string"
+          },
+          "recent_failures": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Recent Failures",
+            "type": "array"
+          },
+          "template_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Reason"
+          },
+          "template_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Status"
+          }
+        },
+        "required": [
+          "number_connected",
+          "template_status",
+          "choices"
+        ],
+        "title": "TeamAlertsOut",
         "type": "object"
       },
       "TeamDashboard": {
@@ -46846,6 +47008,77 @@
         ]
       }
     },
+    "/api/v1/me/whatsapp-alerts": {
+      "get": {
+        "operationId": "whatsapp-get_my_alerts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get My Alerts",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "description": "Each person's own WhatsApp number and switch.",
+        "operationId": "whatsapp-put_my_alerts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyAlertsIO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put My Alerts",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
     "/api/v1/messages/{message_id}/classification": {
       "put": {
         "description": "ACE's key sorts as `ace`; a person sorting by hand is `person` (and wins from then on).",
@@ -55588,6 +55821,76 @@
         "summary": "Update Task",
         "tags": [
           "work"
+        ]
+      }
+    },
+    "/api/v1/team-alerts": {
+      "get": {
+        "operationId": "whatsapp-get_team_alerts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Team Alerts",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "operationId": "whatsapp-put_team_alerts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamAlertsIO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Team Alerts",
+        "tags": [
+          "whatsapp"
         ]
       }
     },

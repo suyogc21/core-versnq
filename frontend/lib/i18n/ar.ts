@@ -63,6 +63,9 @@ export const ar: Record<string, string> = {
   Outreach: "التواصل",
   Password: "كلمة المرور",
   People: "الأشخاص",
+  "WhatsApp alerts": "تنبيهات واتساب",
+  "Your alerts (a new lead for you, a missed call, a payment that arrived) on your own WhatsApp, from your company's number.":
+    "تنبيهاتك (عميل محتمل جديد لك، مكالمة فائتة، دفعة وصلت) على واتساب الخاص بك، من رقم شركتك.",
   "Phone notifications": "إشعارات الهاتف",
   Profile: "الملف الشخصي",
   "Recording calls, how long recordings are kept, calls from unknown numbers":

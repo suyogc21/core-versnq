@@ -26,6 +26,7 @@ from app.workers.jobs import (
     rescore_job,
     routing_checks_job,
     sequences_job,
+    team_alerts_job,
     webhook_job,
     webhooks_job,
     whatsapp_health_job,
@@ -59,6 +60,7 @@ class WorkerSettings:
         webhook_job,
         call_recordings_job,
         push_job,
+        team_alerts_job,
         webhooks_job,
         crm_sync_job,
         crm_pull_job,
@@ -86,6 +88,7 @@ class WorkerSettings:
         cron(lead_ads_job, second=5, unique=True),  # every minute (batch 5d)
         cron(data_export_sweep_job, second=55, unique=True),  # batch 1
         cron(push_job, second=set(range(4, 60, 10)), unique=True),  # every 10 seconds (C2)
+        cron(team_alerts_job, second={17, 47}, unique=True),  # every 30 seconds (CR-08)
         cron(sequences_job, second={15, 45}, unique=True),  # every 30 seconds
         cron(campaigns_job, second={0, 30}, unique=True),  # every 30 seconds
         cron(newsletters_job, second={10, 40}, unique=True),  # every 30 seconds (batch 5b)

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { NativeSelect } from "@/components/app/native-select";
 import { PageHeader } from "@/components/app/app-shell";
 import { useModules } from "@/lib/modules";
+import { TeamAlertsTab } from "@/components/crm/team-alerts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +20,7 @@ import { relative, useSources } from "@/lib/crm";
 import { cn } from "@/lib/utils";
 import { type WaSettings, useWaTemplates, WA_STATUS } from "@/lib/whatsapp";
 
-type Tab = "number" | "templates" | "rules";
+type Tab = "number" | "templates" | "rules" | "team";
 
 function useAccount() {
   return useQuery({ queryKey: ["wa", "account"], queryFn: async () => unwrap(await api.GET("/api/v1/whatsapp/account")) });
@@ -64,6 +65,7 @@ function WhatsAppSettings() {
     ["number", "Number"],
     ["templates", "Templates"],
     ["rules", "Automatic replies & rules"],
+    ["team", "Team alerts"],
   ];
   return (
     <>
@@ -95,6 +97,7 @@ function WhatsAppSettings() {
         {tab === "number" && <NumberTab />}
         {tab === "templates" && <TemplatesTab connected={!!account.data?.connected} />}
         {tab === "rules" && <RulesTab />}
+        {tab === "team" && <TeamAlertsTab />}
       </div>
     </>
   );

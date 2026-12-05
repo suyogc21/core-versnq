@@ -223,6 +223,19 @@ async def push_job(ctx) -> int:
     return total
 
 
+async def team_alerts_job(ctx) -> int:
+    """Every 30 seconds: chosen notifications go to people's own WhatsApp (CR-08)."""
+    from app.core.tenancy import tenant_session
+    from app.modules.crm.automation import _active_tenants
+    from app.modules.engage.team_alerts import send_pending
+
+    total = 0
+    for tenant_id in await _active_tenants():
+        async with tenant_session(tenant_id) as db:
+            total += await send_pending(db)
+    return total
+
+
 async def newsletters_job(ctx) -> int:
     """Every 30 seconds (and right after Send): newsletters send their next batch (batch 5b)."""
     from app.modules.crm.automation import _active_tenants

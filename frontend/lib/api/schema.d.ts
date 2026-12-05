@@ -4804,6 +4804,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/whatsapp-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Alerts */
+        get: operations["whatsapp-get_my_alerts"];
+        /**
+         * Put My Alerts
+         * @description Each person's own WhatsApp number and switch.
+         */
+        put: operations["whatsapp-put_my_alerts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/messages/{message_id}/classification": {
         parameters: {
             query?: never;
@@ -7140,6 +7161,24 @@ export interface paths {
         head?: never;
         /** Update Task */
         patch: operations["work-update_task"];
+        trace?: never;
+    };
+    "/api/v1/team-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Team Alerts */
+        get: operations["whatsapp-get_team_alerts"];
+        /** Put Team Alerts */
+        put: operations["whatsapp-put_team_alerts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/teams": {
@@ -13380,6 +13419,28 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** MyAlertsIO */
+        MyAlertsIO: {
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp Alerts
+             * @default true
+             */
+            whatsapp_alerts: boolean;
+        };
+        /** MyAlertsOut */
+        MyAlertsOut: {
+            /** Company On */
+            company_on: boolean;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Whatsapp Alerts
+             * @default true
+             */
+            whatsapp_alerts: boolean;
+        };
         /** MyDashboard */
         MyDashboard: {
             current: components["schemas"]["Headline"];
@@ -16479,6 +16540,63 @@ export interface components {
             rates: components["schemas"]["TaxIn"][];
             /** Tax Label */
             tax_label: string | null;
+        };
+        /** TeamAlertsIO */
+        TeamAlertsIO: {
+            /** Kinds */
+            kinds?: string[];
+            /**
+             * On
+             * @default false
+             */
+            on: boolean;
+            /**
+             * Quiet From
+             * @default 21:00
+             */
+            quiet_from: string;
+            /**
+             * Quiet To
+             * @default 08:00
+             */
+            quiet_to: string;
+        };
+        /** TeamAlertsOut */
+        TeamAlertsOut: {
+            /** Choices */
+            choices: {
+                [key: string]: string;
+            };
+            /** Kinds */
+            kinds?: string[];
+            /** Number Connected */
+            number_connected: boolean;
+            /**
+             * On
+             * @default false
+             */
+            on: boolean;
+            /**
+             * Quiet From
+             * @default 21:00
+             */
+            quiet_from: string;
+            /**
+             * Quiet To
+             * @default 08:00
+             */
+            quiet_to: string;
+            /**
+             * Recent Failures
+             * @default []
+             */
+            recent_failures: {
+                [key: string]: unknown;
+            }[];
+            /** Template Reason */
+            template_reason?: string | null;
+            /** Template Status */
+            template_status: string | null;
         };
         /** TeamDashboard */
         TeamDashboard: {
@@ -28541,6 +28659,59 @@ export interface operations {
             };
         };
     };
+    "whatsapp-get_my_alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAlertsOut"];
+                };
+            };
+        };
+    };
+    "whatsapp-put_my_alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyAlertsIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAlertsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "replies-classify": {
         parameters: {
             query?: never;
@@ -33975,6 +34146,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "whatsapp-get_team_alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamAlertsOut"];
+                };
+            };
+        };
+    };
+    "whatsapp-put_team_alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamAlertsIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamAlertsOut"];
                 };
             };
             /** @description Validation Error */

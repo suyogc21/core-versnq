@@ -595,6 +595,17 @@ async def apply_payment(
         actor,
         {"invoice_id": str(inv.id), "payment_id": str(payment.id)},
     )
+    if lead.owner_user_id and (actor is None or actor.user.id != lead.owner_user_id):
+        from app.modules.crm.notify import notify  # CR-08: the owner hears (in-app, push, WA)
+
+        await notify(
+            db,
+            inv.tenant_id,
+            [lead.owner_user_id],
+            "payment_received",
+            f"{display(amount, inv.currency)} received from {lead.display_name} for {inv.number}",
+            lead.id,
+        )
     await L.event(
         db,
         lead,

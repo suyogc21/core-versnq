@@ -43,6 +43,7 @@ class User(IdMixin, TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(320))
     name: Mapped[str] = mapped_column(String(200))
     phone: Mapped[str | None] = mapped_column(String(20))
+    whatsapp_alerts: Mapped[bool] = mapped_column(Boolean, default=True)  # CR-08: own switch
     password_hash: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20))
     role_id: Mapped[uuid.UUID] = mapped_column(Uuid)

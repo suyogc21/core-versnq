@@ -457,6 +457,10 @@ class Notification(TenantScoped, Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
     pushed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # sent to phones
+    # CR-08: sent (or skipped) on the person's WhatsApp, once; sent / failed / quiet / capped…
+    whatsapp_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    whatsapp_status: Mapped[str | None] = mapped_column(String(8))
+    whatsapp_error: Mapped[str | None] = mapped_column(String(300))
 
 
 # ---------- step 2: records and links (migration 0012) ----------

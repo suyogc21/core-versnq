@@ -14,6 +14,7 @@ import { TwoFactorSetupForm } from "@/components/app/restriction-screens";
 import { MyCallingPhone } from "@/components/crm/calling-settings";
 import { MyMailbox } from "@/components/crm/my-mailbox";
 import { MyWhatsAppExtension } from "@/components/crm/wa-extension";
+import { MyWhatsAppAlerts } from "@/components/crm/team-alerts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
@@ -134,6 +135,12 @@ export default function AccountPage() {
           description="When your company calls through its own Twilio account, the Call button rings this phone first, then connects the lead."
         >
           <MyCallingPhone />
+        </Section>
+        <Section
+          title="WhatsApp alerts"
+          description="Your alerts (a new lead for you, a missed call, a payment that arrived) on your own WhatsApp, from your company's number."
+        >
+          <MyWhatsAppAlerts />
         </Section>
         <PhoneAppSection />
         <Section
