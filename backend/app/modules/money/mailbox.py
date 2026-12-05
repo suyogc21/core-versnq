@@ -15,7 +15,8 @@ import socket
 import ssl
 import time
 import uuid
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, replace
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 from pathlib import Path
@@ -37,6 +38,13 @@ class Box:
     from_name: str
     from_email: str
     reply_to: str | None = None
+    # One-click Gmail: password is then an access token, fetched just before signing in.
+    token: Callable[[], Awaitable[str]] | None = None
+    xoauth2: bool = False
+
+
+async def _ready(box: Box) -> Box:
+    return replace(box, password=await box.token(), xoauth2=True) if box.token else box
 
 
 @dataclass(frozen=True)
@@ -86,7 +94,12 @@ def _send_now(box: Box, msg: EmailMessage | None) -> None:
     try:
         if box.security == "starttls":
             server.starttls(context=ctx)
-        server.login(box.username, box.password)
+        if box.xoauth2:
+            server.ehlo()
+            auth = f"user={box.username}\x01auth=Bearer {box.password}\x01\x01"
+            server.auth("XOAUTH2", lambda challenge=None: auth, initial_response_ok=True)
+        else:
+            server.login(box.username, box.password)
         if msg is not None:
             server.send_message(msg)
     finally:
@@ -110,7 +123,7 @@ async def send(box: Box, msg: EmailMessage) -> None:
         (folder / f"{time.time_ns()}-{uuid.uuid4().hex[:6]}.eml").write_bytes(msg.as_bytes())
         return
     try:
-        await asyncio.to_thread(_send_now, box, msg)
+        await asyncio.to_thread(_send_now, await _ready(box), msg)
     except smtplib.SMTPAuthenticationError:
         raise Invalid(
             "The mailbox refused the user name or password", code="mailbox_auth_failed"
@@ -127,7 +140,7 @@ async def check(box: Box) -> None:
         _check_host(box.host, box.port)
         return
     try:
-        await asyncio.to_thread(_send_now, box, None)
+        await asyncio.to_thread(_send_now, await _ready(box), None)
     except smtplib.SMTPAuthenticationError:
         raise Invalid(
             "The mailbox refused the user name or password", code="mailbox_auth_failed"

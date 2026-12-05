@@ -1,7 +1,7 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/app/field";
@@ -21,7 +21,50 @@ const STATUS: Record<string, [string, "secondary" | "destructive" | "outline"]> 
   error: ["Needs attention", "destructive"],
 };
 
-/** "Connected inbox" on My account (step 9b-3): the user's own mailbox, by app password. */
+/** One-click Gmail: Google's own sign-in page instead of an app password (hidden until Versnq's
+ * Google project exists, and once Google's pilot cap is reached). */
+function ConnectGmail({ label = "Connect Gmail" }: { label?: string }) {
+  const option = useQuery({ queryKey: ["mailbox", "google"], queryFn: async () => unwrap(await api.GET("/api/v1/me/mailbox/google")) });
+  const [busy, setBusy] = useState(false);
+  if (!option.data?.available) return null;
+  return (
+    <Button
+      data-connect-gmail
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          window.location.href = unwrap(await api.POST("/api/v1/me/mailbox/google/start")).url;
+        } catch (e) {
+          toast.error((e as Error).message);
+          setBusy(false);
+        }
+      }}
+    >
+      {label}
+    </Button>
+  );
+}
+
+/** Google sends the rep back with ?mailbox=connected / cancelled / error. */
+function useGmailResult(onConnected: () => void) {
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const result = q.get("mailbox");
+    if (!result) return;
+    if (result === "connected") {
+      toast.success("Gmail connected. Your emails with leads start syncing now.");
+      onConnected();
+    } else if (result === "cancelled") toast.message("Gmail was not connected.");
+    else toast.error(q.get("reason") || "Gmail could not be connected. Try again.");
+    q.delete("mailbox");
+    q.delete("reason");
+    window.history.replaceState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
+  }, [onConnected]);
+}
+
+/** "Connected inbox" on My account (step 9b-3): the user's own mailbox, by one-click Gmail or
+ * an app password. */
 export function MyMailbox() {
   const copyOn = useModuleOn("copy_in");
   const mine = useMyMailbox();
@@ -29,6 +72,8 @@ export function MyMailbox() {
   const [editing, setEditing] = useState(false);
   const mb = mine.data ?? null;
   const refresh = () => qc.invalidateQueries({ queryKey: ["mailbox"] });
+  useGmailResult(refresh);
+  const google = mb?.auth === "google";
 
   const act = async (fn: () => Promise<unknown>, done: string) => {
     try {
@@ -58,14 +103,19 @@ export function MyMailbox() {
           <p className="text-xs text-muted-foreground">
             Last checked {mb.last_sync_at ? relative(mb.last_sync_at) : "not yet"} · {mb.synced} email{mb.synced === 1 ? "" : "s"} with leads kept
           </p>
+          {google && <p className="text-xs text-muted-foreground">Connected with Google: no app password needed.</p>}
           {mb.last_error && <p className="text-sm text-destructive">{mb.last_error}</p>}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => act(async () => unwrap(await api.POST("/api/v1/me/mailbox/sync")), "Checking your mailbox now.")}>
               Sync now
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              {mb.status === "error" ? "Reconnect" : "Change"}
-            </Button>
+            {google ? (
+              <ConnectGmail label={mb.status === "error" ? "Reconnect Gmail" : "Connect Gmail again"} />
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                {mb.status === "error" ? "Reconnect" : "Change"}
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -79,6 +129,10 @@ export function MyMailbox() {
           </div>
         </div>
       ) : (
+        <>
+        <div className="space-y-2">
+          <ConnectGmail />
+        </div>
         <ConnectForm
           current={mb}
           onCancel={mb ? () => setEditing(false) : undefined}
@@ -87,6 +141,7 @@ export function MyMailbox() {
             await refresh();
           }}
         />
+        </>
       )}
       {copyOn && <MyCopyIn />}
     </section>

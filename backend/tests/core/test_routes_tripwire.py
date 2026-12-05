@@ -40,6 +40,7 @@ PUBLIC = {
     # Registration form (CR-04, Decision log #47): the customer's one-time link. A random token
     # (stored hashed), expires, works once; rate limited per link and per address; files are
     # checked by their content and size and arrive "received" for staff to verify.
+    ("GET", "/api/v1/mailbox/oauth/callback"),  # one-click Gmail: signed single-use state
     ("GET", "/api/v1/registration/{token}"),
     ("PUT", "/api/v1/registration/{token}/files"),
     ("DELETE", "/api/v1/registration/{token}/files/{file_id}"),

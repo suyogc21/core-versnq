@@ -72,7 +72,11 @@ class _Imap:
         else:
             self.m = imaplib.IMAP4(mb.imap_host, mb.imap_port, timeout=TIMEOUT_S)
             self.m.starttls(ssl_context=ctx)
-        self.m.login(mb.username, password)
+        if mb.auth == "google":  # one-click Gmail: password is an access token
+            auth = f"user={mb.username}\x01auth=Bearer {password}\x01\x01".encode()
+            self.m.authenticate("XOAUTH2", lambda _challenge: auth)
+        else:
+            self.m.login(mb.username, password)
 
     @staticmethod
     def _q(name: str) -> str:
@@ -221,8 +225,31 @@ async def connect(mb: Mailbox, password: str) -> Client:
         ) from None
 
 
+async def credential(mb: Mailbox) -> str:
+    """What signs in to the mailbox: its app password, or a Google access token."""
+    if mb.auth == "google":
+        from app.modules.engage import gmail
+
+        return await gmail.access_token(mb.id, SEC.decrypt(mb.oauth_refresh_enc or ""))
+    return SEC.decrypt(mb.password_enc or "")
+
+
 def box(mb: Mailbox) -> smtp.Box:
     """The mailbox's SMTP side, for sending."""
+    if mb.auth == "google":
+        from app.modules.engage import gmail
+
+        mb_id, refresh = mb.id, SEC.decrypt(mb.oauth_refresh_enc or "")
+        return smtp.Box(
+            host=mb.smtp_host,
+            port=mb.smtp_port,
+            security=mb.smtp_security,
+            username=mb.username,
+            password="",
+            from_name="",
+            from_email=mb.email_address,
+            token=lambda: gmail.access_token(mb_id, refresh),
+        )
     return smtp.Box(
         host=mb.smtp_host,
         port=mb.smtp_port,
@@ -267,7 +294,7 @@ async def save_to_sent(mb: Mailbox, raw: bytes) -> None:
     if smtp._outbox() is not None and not _test_mode():
         return  # dev without a test mailbox: nothing was really sent
     try:
-        client = await connect(mb, SEC.decrypt(mb.password_enc or ""))
+        client = await connect(mb, await credential(mb))
     except Invalid:
         return  # sent fine; only the copy in Sent is missing
     try:
@@ -459,7 +486,7 @@ async def sync(db: AsyncSession, mb: Mailbox) -> int:
     unreachable server puts the mailbox in 'error' (shown to the user, who is told once)."""
     mb.sync_requested = False
     try:
-        client = await connect(mb, SEC.decrypt(mb.password_enc or ""))
+        client = await connect(mb, await credential(mb))
     except (Invalid, ValueError) as e:
         reason = e.detail if isinstance(e, Invalid) else str(e)
         if mb.status != "error":

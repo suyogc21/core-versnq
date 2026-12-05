@@ -3,7 +3,20 @@
 import re
 
 RESERVED = frozenset(
-    {"www", "app", "api", "admin", "platform", "mail", "static", "assets", "auth", "docs", "status"}
+    {
+        "www",
+        "app",
+        "api",
+        "admin",
+        "platform",
+        "mail",
+        "static",
+        "assets",
+        "auth",
+        "docs",
+        "status",
+        "connect",
+    }
 )
 _PATTERN = re.compile(r"^[a-z][a-z0-9-]{1,28}[a-z0-9]$")
 

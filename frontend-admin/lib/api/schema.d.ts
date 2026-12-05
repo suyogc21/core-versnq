@@ -4537,6 +4537,23 @@ export interface paths {
         patch: operations["deal setup-update_lost_reason"];
         trace?: never;
     };
+    "/api/v1/mailbox/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gmail Callback */
+        get: operations["mailboxes-gmail_callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mailboxes": {
         parameters: {
             query?: never;
@@ -4765,6 +4782,43 @@ export interface paths {
          * @description Stops syncing and forgets the password. Emails already synced stay on the leads (I5).
          */
         delete: operations["mailboxes-disconnect_mine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/mailbox/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gmail Option */
+        get: operations["mailboxes-gmail_option"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/mailbox/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gmail Start
+         * @description The Google page the rep is sent to; Google comes back to the fixed callback below.
+         */
+        post: operations["mailboxes-gmail_start"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8070,6 +8124,23 @@ export interface paths {
         put?: never;
         /** Refresh */
         post: operations["platform-auth-refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/gmail-pilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gmail Pilot */
+        get: operations["platform-tenants-gmail_pilot"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11619,6 +11690,29 @@ export interface components {
             /** Webhook Url */
             webhook_url: string;
         };
+        /** GmailOption */
+        GmailOption: {
+            /** Available */
+            available: boolean;
+        };
+        /**
+         * GmailPilotOut
+         * @description One-click Gmail: Google accounts that ever connected, against Google's lifetime cap for
+         *     an unverified app. The button hides itself at the cap.
+         */
+        GmailPilotOut: {
+            /** Cap */
+            cap: number;
+            /** Configured */
+            configured: boolean;
+            /** Connected */
+            connected: number;
+        };
+        /** GmailStart */
+        GmailStart: {
+            /** Url */
+            url: string;
+        };
         /** GoalIn */
         GoalIn: {
             /** Currency */
@@ -13221,6 +13315,11 @@ export interface components {
         };
         /** MailboxOut */
         MailboxOut: {
+            /**
+             * Auth
+             * @default password
+             */
+            auth: string;
             /**
              * Connected At
              * Format: date-time
@@ -28397,6 +28496,37 @@ export interface operations {
             };
         };
     };
+    "mailboxes-gmail_callback": {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "mailboxes-list_mailboxes": {
         parameters: {
             query?: never;
@@ -28760,6 +28890,46 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "mailboxes-gmail_option": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmailOption"];
+                };
+            };
+        };
+    };
+    "mailboxes-gmail_start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmailStart"];
+                };
             };
         };
     };
@@ -36153,6 +36323,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "platform-tenants-gmail_pilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmailPilotOut"];
                 };
             };
         };

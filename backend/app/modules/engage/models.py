@@ -250,6 +250,8 @@ class Mailbox(TenantScoped, TimestampMixin, Base):
     email_address: Mapped[str] = mapped_column(String(254))
     username: Mapped[str] = mapped_column(String(254))
     password_enc: Mapped[str | None] = mapped_column(Text)
+    auth: Mapped[str] = mapped_column(String(10), default="password")  # password / google
+    oauth_refresh_enc: Mapped[str | None] = mapped_column(Text)  # encrypted (one-click Gmail)
     imap_host: Mapped[str] = mapped_column(String(255))
     imap_port: Mapped[int] = mapped_column(Integer)
     smtp_host: Mapped[str] = mapped_column(String(255))

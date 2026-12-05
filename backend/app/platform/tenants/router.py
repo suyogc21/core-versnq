@@ -79,6 +79,27 @@ class PackOut(BaseModel):
     name: str
 
 
+class GmailPilotOut(BaseModel):
+    """One-click Gmail: Google accounts that ever connected, against Google's lifetime cap for
+    an unverified app. The button hides itself at the cap."""
+
+    configured: bool
+    connected: int
+    cap: int
+
+
+@router.get("/gmail-pilot", response_model=GmailPilotOut)
+async def gmail_pilot(staff: Staff) -> GmailPilotOut:
+    from app.core.config import get_settings
+    from app.modules.engage import gmail
+
+    return GmailPilotOut(
+        configured=gmail.configured(),
+        connected=await gmail.connected_count(),
+        cap=get_settings().google_oauth_user_cap,
+    )
+
+
 @router.get("/packs", response_model=list[PackOut])
 async def list_packs() -> list[PackOut]:
     """Industry packs a new company can start from."""

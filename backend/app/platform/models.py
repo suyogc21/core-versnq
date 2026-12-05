@@ -1,8 +1,9 @@
 """Platform tables: no tenant_id, managed by Versnq staff."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import CheckConstraint, String, Uuid
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -20,3 +21,18 @@ class Tenant(IdMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="active")
     industry_pack: Mapped[str] = mapped_column(String(40))
     created_by_staff_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class GoogleOAuthAccount(IdMixin, Base):
+    """Each Google account that ever connected a mailbox by one-click Gmail. Kept after
+    disconnecting: Google's 100-user cap for unverified apps counts over the app's lifetime."""
+
+    __tablename__ = "google_oauth_accounts"
+
+    google_sub: Mapped[str] = mapped_column(String(64), unique=True)
+    first_tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("tenants.id", ondelete="SET NULL")
+    )
+    first_connected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

@@ -9703,6 +9703,56 @@
         "title": "GatewayOut",
         "type": "object"
       },
+      "GmailOption": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "GmailOption",
+        "type": "object"
+      },
+      "GmailPilotOut": {
+        "description": "One-click Gmail: Google accounts that ever connected, against Google's lifetime cap for\nan unverified app. The button hides itself at the cap.",
+        "properties": {
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "configured",
+          "connected",
+          "cap"
+        ],
+        "title": "GmailPilotOut",
+        "type": "object"
+      },
+      "GmailStart": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "GmailStart",
+        "type": "object"
+      },
       "GoalIn": {
         "properties": {
           "currency": {
@@ -14604,6 +14654,11 @@
       },
       "MailboxOut": {
         "properties": {
+          "auth": {
+            "default": "password",
+            "title": "Auth",
+            "type": "string"
+          },
           "connected_at": {
             "format": "date-time",
             "title": "Connected At",
@@ -46665,6 +46720,74 @@
         ]
       }
     },
+    "/api/v1/mailbox/oauth/callback": {
+      "get": {
+        "operationId": "mailboxes-gmail_callback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Gmail Callback",
+        "tags": [
+          "mailboxes"
+        ]
+      }
+    },
     "/api/v1/mailboxes": {
       "get": {
         "operationId": "mailboxes-list_mailboxes",
@@ -47192,6 +47315,59 @@
           }
         ],
         "summary": "Connect Mailbox",
+        "tags": [
+          "mailboxes"
+        ]
+      }
+    },
+    "/api/v1/me/mailbox/google": {
+      "get": {
+        "operationId": "mailboxes-gmail_option",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailOption"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gmail Option",
+        "tags": [
+          "mailboxes"
+        ]
+      }
+    },
+    "/api/v1/me/mailbox/google/start": {
+      "post": {
+        "description": "The Google page the rep is sent to; Google comes back to the fixed callback below.",
+        "operationId": "mailboxes-gmail_start",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gmail Start",
         "tags": [
           "mailboxes"
         ]
@@ -58897,6 +59073,32 @@
         "summary": "Refresh",
         "tags": [
           "platform-auth"
+        ]
+      }
+    },
+    "/platform/gmail-pilot": {
+      "get": {
+        "operationId": "platform-tenants-gmail_pilot",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GmailPilotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Gmail Pilot",
+        "tags": [
+          "platform-tenants"
         ]
       }
     },

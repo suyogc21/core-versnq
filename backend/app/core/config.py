@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     vapid_public_key: str | None = None
     vapid_private_key: str | None = None
     vapid_subject: str = "mailto:support@versnq.in"
+    # One-click Gmail (Versnq's own Google Cloud OAuth client); empty: the button stays hidden
+    google_oauth_client_id: str | None = None
+    google_oauth_client_secret: str | None = None
+    google_oauth_redirect_url: str | None = None  # default https://connect.<BASE_DOMAIN>/...
+    google_oauth_user_cap: int = 100  # Google's lifetime cap while the app is unverified
     # Calling with the company's own Twilio (C3): "test" never reaches Twilio (dev, tests)
     twilio_mode: Literal["test", "live"] = "test"
     # Call recordings are removed this many days after the call (Suyog, Nov 18: decided by

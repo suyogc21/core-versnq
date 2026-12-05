@@ -37,6 +37,7 @@ export default function CompaniesPage() {
 
   return (
     <>
+      <GmailPilot />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-base font-semibold">Companies</h1>
         <Input
@@ -221,5 +222,20 @@ function CreateCompanyDialog({ onClose }: { onClose: () => void }) {
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** One-click Gmail: Google accounts that ever connected, against Google's lifetime cap while the
+ * app is unverified. At the cap the Gmail button hides itself and reps use app passwords. */
+function GmailPilot() {
+  const pilot = useQuery({ queryKey: ["gmail-pilot"], queryFn: async () => unwrap(await api.GET("/platform/gmail-pilot")) });
+  const d = pilot.data;
+  if (!d?.configured) return null;
+  const tone = d.connected >= 90 ? "border-red-500/50 bg-red-500/10" : d.connected >= 80 ? "border-amber-500/50 bg-amber-500/10" : "border-border";
+  return (
+    <p className={`mb-4 rounded-lg border p-3 text-sm ${tone}`} data-gmail-pilot>
+      One-click Gmail: {d.connected} of {d.cap} Google accounts used (Google&apos;s limit until the app is verified).
+      {d.connected >= 80 && " Start Google verification now, or the Gmail button will hide at the limit."}
+    </p>
   );
 }
