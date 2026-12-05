@@ -556,6 +556,8 @@ class MoneySettings(BaseModel):
     money_emails: dict[Literal["invoice", "receipt", "reminder", "void", "refund"], bool]
     # CR-07: new payment links expire after this many days; empty: never.
     money_link_expiry_days: int | None = Field(default=7, ge=1, le=365)
+    # CR-09: reminders carry a payment link for the instalment (made by Core if none is open).
+    money_reminder_links: bool = True
 
 
 @router.get("/money/settings", response_model=MoneySettings)
@@ -568,6 +570,7 @@ async def get_money_settings(db: MoneyDb, actor: ActiveUser):
         money_default_pay=s.money_default_pay,
         money_emails={k: bool((s.money_emails or {}).get(k, True)) for k in messages.KINDS},
         money_link_expiry_days=s.money_link_expiry_days,
+        money_reminder_links=s.money_reminder_links,
     )
 
 
@@ -580,6 +583,7 @@ async def save_money_settings(body: MoneySettings, db: MoneyDb, actor: Settings)
     s.money_default_pay = body.money_default_pay
     s.money_emails = {k: body.money_emails.get(k, True) for k in messages.KINDS}
     s.money_link_expiry_days = body.money_link_expiry_days
+    s.money_reminder_links = body.money_reminder_links
     await db.flush()
     await audit(
         db,

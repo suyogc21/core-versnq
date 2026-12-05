@@ -53,9 +53,11 @@ async def account_for(db: AsyncSession, entity_id: uuid.UUID) -> GatewayAccount 
 
 
 async def create_link(
-    db: AsyncSession, actor: CurrentUser, inv: Invoice, installment_id: uuid.UUID | None
+    db: AsyncSession, actor: CurrentUser | None, inv: Invoice, installment_id: uuid.UUID | None
 ) -> PaymentLink:
-    S.need(actor, "invoices.create")
+    """actor None: made by Core itself for a payment reminder (CR-09)."""
+    if actor is not None:
+        S.need(actor, "invoices.create")
     if inv.status not in S.OPEN:
         raise Conflict("Payment links are only for issued invoices with money still due")
     if not inv.pay_link:
@@ -116,7 +118,7 @@ async def create_link(
         url=new.url,
         status="active",
         expires_at=L.now() + timedelta(days=days) if days else None,  # CR-07
-        created_by_user_id=actor.user.id,
+        created_by_user_id=actor.user.id if actor else None,
     )
     db.add(link)
     await db.flush()
@@ -124,7 +126,8 @@ async def create_link(
         db,
         lead,
         "payment_link_sent",
-        f"Payment link for {display(amount, inv.currency)} ({what})",
+        f"Payment link for {display(amount, inv.currency)} ({what})"
+        + ("" if actor else " made for the reminder"),
         actor,
         {"invoice_id": str(inv.id), "link_id": str(link.id), "url": new.url},
     )

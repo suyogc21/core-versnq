@@ -15162,6 +15162,11 @@
             "minimum": 0.0,
             "title": "Money Reminder Before Days",
             "type": "integer"
+          },
+          "money_reminder_links": {
+            "default": true,
+            "title": "Money Reminder Links",
+            "type": "boolean"
           }
         },
         "required": [

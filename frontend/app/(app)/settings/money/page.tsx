@@ -607,6 +607,13 @@ function Reminders() {
           />
           <p className="text-[11px] text-muted-foreground">When a link expires unpaid, the lead&apos;s owner is told so they can send a new one.</p>
         </div>
+        <label className="flex items-center justify-between gap-2 sm:col-span-2">
+          <span>
+            Add a payment link to reminders automatically
+            <span className="block text-[11px] text-muted-foreground">Before each reminder, Core makes (or reuses) a link for that instalment, on invoices paid by link with a gateway connected.</span>
+          </span>
+          <Switch checked={s.money_reminder_links ?? true} onCheckedChange={(c) => set({ money_reminder_links: c })} aria-label="Add a payment link to reminders automatically" />
+        </label>
         <div className="space-y-1 sm:col-span-2">
           <Label className="text-xs">New invoices are paid by</Label>
           <NativeSelect value={s.money_default_pay} onChange={(e) => set({ money_default_pay: e.target.value as MoneySettings["money_default_pay"] })}>

@@ -4,9 +4,10 @@ automations) and go to the customer by email when the company's mailbox is conne
 
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import Conflict, Invalid
 from app.core.money import display
 from app.modules.crm import leads as L
 from app.modules.crm.models import Customer, Lead, Task
@@ -15,6 +16,33 @@ from app.modules.money import messages
 from app.modules.money import service as S
 from app.modules.money.models import Installment, Invoice, InvoiceLine
 from app.modules.settings.models import TenantSettings
+
+
+async def _reminder_link(db: AsyncSession, inv: Invoice, lead: Lead, inst: Installment) -> None:
+    """CR-09: an open payment link for the instalment being reminded about (reused if one is
+    open for the same amount), so the email and WhatsApp reminder carry it. Needs a gateway on
+    the invoice's billing entity. If the gateway refuses, the reminder goes without a link."""
+    from app.modules.money import gateways as G
+    from app.modules.money import links
+
+    if await links.account_for(db, inv.entity_id) is None:
+        return
+    many = await db.scalar(
+        select(func.count()).select_from(Installment).where(Installment.invoice_id == inv.id)
+    )
+    try:
+        async with db.begin_nested():
+            await links.create_link(db, None, inv, inst.id if many > 1 else None)
+    except (G.GatewayError, Invalid, Conflict, ValueError, OSError) as e:
+        why = getattr(e, "detail", None) or str(e) or "the gateway did not answer"
+        await L.log(
+            db,
+            lead,
+            "payment_link_sent",
+            f"Could not make a payment link for the {inv.number} reminder: {why}"[:500],
+            None,
+            {"invoice_id": str(inv.id), "error": True},
+        )
 
 
 async def remind(db: AsyncSession) -> int:
@@ -89,6 +117,8 @@ async def remind(db: AsyncSession) -> int:
                     )
         if inv.id not in emailed:
             emailed.add(inv.id)
+            if settings.money_reminder_links and inv.pay_link:
+                await _reminder_link(db, inv, lead, inst)  # CR-09: before the messages
             await messages.auto(db, inv, "reminder")
             from app.modules.engage import whatsapp as WA  # step 10b (W7)
 

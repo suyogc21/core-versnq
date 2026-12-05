@@ -77,6 +77,8 @@ class TenantSettings(TimestampMixin, Base):
     money_reminder_before_days: Mapped[int] = mapped_column(Integer, default=3)
     # CR-07: new payment links expire after this many days (None: never).
     money_link_expiry_days: Mapped[int | None] = mapped_column(Integer, default=7)
+    # CR-09: reminders make (or reuse) a payment link for the instalment first.
+    money_reminder_links: Mapped[bool] = mapped_column(Boolean, default=True)
     money_overdue_every_days: Mapped[int] = mapped_column(Integer, default=7)
     money_default_pay: Mapped[str] = mapped_column(String(6), default="both")  # link/direct/both
     money_emails: Mapped[dict] = mapped_column(

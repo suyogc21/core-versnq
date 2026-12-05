@@ -13360,6 +13360,11 @@ export interface components {
             money_overdue_every_days: number;
             /** Money Reminder Before Days */
             money_reminder_before_days: number;
+            /**
+             * Money Reminder Links
+             * @default true
+             */
+            money_reminder_links: boolean;
         };
         /** MoveIn */
         MoveIn: {
