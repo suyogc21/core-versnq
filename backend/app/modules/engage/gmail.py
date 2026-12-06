@@ -94,14 +94,24 @@ async def _admit(sub: str, tenant_id: uuid.UUID) -> None:
 
 
 # ---------- signing in ----------
-def start_url(tenant_id: uuid.UUID, user_id: uuid.UUID, slug: str, hint: str | None) -> str:
+NONCE_COOKIE = "gmail_flow"  # ties Google's answer to the browser that pressed "Connect Gmail"
+COOKIE_PATH = "/api/v1/mailbox/oauth"
+
+
+def start_url(
+    tenant_id: uuid.UUID, user_id: uuid.UUID, slug: str, hint: str | None
+) -> tuple[str, str]:
+    """Google's page, and the nonce the browser must carry back (as a cookie) to the callback:
+    without it, someone could send their own link to another person and get that person's
+    mailbox saved on their account."""
+    nonce = pysecrets.token_urlsafe(16)
     state = SEC.encrypt(
         json.dumps(
             {
                 "t": str(tenant_id),
                 "u": str(user_id),
                 "s": slug,
-                "n": pysecrets.token_urlsafe(16),
+                "n": nonce,
                 "e": int(time.time()) + STATE_TTL_S,
             }
         )
@@ -118,11 +128,18 @@ def start_url(tenant_id: uuid.UUID, user_id: uuid.UUID, slug: str, hint: str | N
     }
     if hint:
         params["login_hint"] = hint
-    return f"{AUTH_URL}?{urlencode(params)}"
+    return f"{AUTH_URL}?{urlencode(params)}", nonce
 
 
-async def read_state(state: str) -> dict:
-    """The state Google sends back: ours, not expired, used once."""
+def cookie_domain() -> str | None:
+    """The workspaces and connect.<base> share it, so the cookie set on the workspace reaches
+    the callback."""
+    base = get_settings().base_domain
+    return base if "." in base else None
+
+
+async def read_state(state: str, nonce: str | None) -> dict:
+    """The state Google sends back: ours, not expired, from this browser, used once."""
     try:
         data = json.loads(SEC.decrypt(state))
         tenant_id, user_id = uuid.UUID(data["t"]), uuid.UUID(data["u"])
@@ -130,6 +147,11 @@ async def read_state(state: str) -> dict:
         raise Invalid("This sign-in link is not valid", code="gmail_bad_state") from None
     if int(data.get("e", 0)) < time.time():
         raise Invalid("This sign-in link has expired. Try again.", code="gmail_bad_state")
+    if not nonce or not pysecrets.compare_digest(nonce, str(data.get("n", ""))):
+        raise Invalid(
+            "Start Connect Gmail from your own account, in this same browser.",
+            code="gmail_bad_state",
+        )
     if not await get_redis().set(f"gmail:state:{data['n']}", "1", nx=True, ex=STATE_TTL_S):
         raise Invalid("This sign-in link was already used", code="gmail_bad_state")
     return {"tenant_id": tenant_id, "user_id": user_id, "slug": data["s"]}

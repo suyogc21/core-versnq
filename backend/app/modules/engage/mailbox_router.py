@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from urllib.parse import urlencode
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Query, Request, status
+from fastapi import APIRouter, Cookie, Query, Request, Response, status
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
@@ -195,13 +195,26 @@ async def gmail_option(actor: Replier) -> GmailOption:
 
 
 @router.post("/me/mailbox/google/start", response_model=GmailStart)
-async def gmail_start(ws: WorkspaceDep, db: CrmDb, actor: Replier) -> GmailStart:
+async def gmail_start(
+    ws: WorkspaceDep, db: CrmDb, actor: Replier, response: Response
+) -> GmailStart:
     """The Google page the rep is sent to; Google comes back to the fixed callback below."""
     if not await G.available():
         raise Invalid("One-click Gmail isn't available. Connect with an app password instead.")
     mine = await _mine(db, actor)
     hint = mine.email_address if mine and mine.status != "off" else actor.user.email
-    return GmailStart(url=G.start_url(actor.user.tenant_id, actor.user.id, ws.slug, hint))
+    url, nonce = G.start_url(actor.user.tenant_id, actor.user.id, ws.slug, hint)
+    response.set_cookie(
+        G.NONCE_COOKIE,
+        nonce,
+        max_age=G.STATE_TTL_S,
+        path=G.COOKIE_PATH,
+        domain=G.cookie_domain(),
+        httponly=True,
+        secure=get_settings().environment == "prod",
+        samesite="lax",  # sent on the top-level return from Google's page
+    )
+    return GmailStart(url=url)
 
 
 # Public: Google returns here on one fixed address (not a workspace), so there is no tenant
@@ -217,10 +230,13 @@ def _back(slug: str, result: str, reason: str | None = None) -> RedirectResponse
 
 @public.get("/mailbox/oauth/callback", response_class=RedirectResponse)
 async def gmail_callback(
-    state: str = "", code: str | None = None, error: str | None = None
+    state: str = "",
+    code: str | None = None,
+    error: str | None = None,
+    gmail_flow: Annotated[str | None, Cookie()] = None,
 ) -> RedirectResponse:
     try:
-        who = await G.read_state(state)
+        who = await G.read_state(state, gmail_flow)
     except Invalid as e:
         return PlainTextResponse(e.detail, status_code=400)
     if error or not code:  # the rep pressed Cancel on Google's page

@@ -137,6 +137,15 @@ async def test_connect_gmail_end_to_end(ws, google):
 async def test_bad_states_cancel_and_missing_permission(ws, google, monkeypatch):
     tenant_id, slug, c, rep_id, rep = ws
     assert (await _callback(c, "not-a-state", code="x")).status_code == 400
+    # A rep's own link opened in someone else's browser (no matching cookie): refused, so
+    # nobody can get another person's mailbox saved on their account.
+    sent_away = await _start(c, rep)
+    c.cookies.clear()
+    r = await _callback(c, sent_away, code="4/abc")
+    assert r.status_code == 400 and "same browser" in r.text
+    first = await _start(c, rep)
+    await _start(c, rep)  # a newer start replaces the cookie: the older link no longer works
+    assert (await _callback(c, first, code="4/abc")).status_code == 400
     state = await _start(c, rep)
     tampered = SEC.encrypt(json.dumps({**json.loads(SEC.decrypt(state)), "u": str(uuid.uuid4())}))
     # a re-encrypted state with someone else's id still can't be forged without our key; one
