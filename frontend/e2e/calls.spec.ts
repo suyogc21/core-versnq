@@ -70,7 +70,10 @@ test("click-to-call through the company's own Twilio", async ({ browser }) => {
   await page.getByRole("button", { name: "Save" }).first().click();
   await expect(page.getByText("Saved")).toBeVisible();
 
+  // The Call button switches to Twilio once "my phone" has loaded; click only after that.
+  const myPhone = page.waitForResponse((r) => r.url().includes("/calling/my-phone") && r.ok());
   await page.goto(`${base}/leads/${lead.id}`);
+  await myPhone;
   await page.getByRole("button", { name: "Call" }).first().click();
   await expect(page.getByText(/Your phone \(\+919820011122\) is ringing/)).toBeVisible();
 });

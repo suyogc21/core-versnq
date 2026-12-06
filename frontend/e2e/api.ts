@@ -1,4 +1,7 @@
 /** Build test data through the real API (the same calls the apps make). */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
 import { request, type APIRequestContext } from "@playwright/test";
 
 import { E2E_STAFF_PASSWORD } from "../playwright.config";
@@ -16,14 +19,17 @@ async function call(ctx: APIRequestContext, method: string, url: string, token?:
   return res.status() === 204 ? null : res.json();
 }
 
-const tokens = new Map<string, string>(); // one sign-in per account per test run
+// One sign-in per account per test run. Kept in a file (cleared when the e2e API starts) so a
+// worker restarted after a failed test doesn't sign in again: staff accounts have 2FA by then.
+const TOKENS = path.join(__dirname, ".state", "tokens.json");
+const savedTokens = (): Record<string, string> => (existsSync(TOKENS) ? JSON.parse(readFileSync(TOKENS, "utf8")) : {});
 
 /** Sign in (staff: turning on 2FA the first time; company people: the emailed code). Returns an access token. */
 async function signInWith2fa(ctx: APIRequestContext, base: string, prefix: string, email: string, password: string) {
-  const known = tokens.get(email);
+  const known = savedTokens()[email];
   if (known) return known;
   const token = await firstSignIn(ctx, base, prefix, email, password);
-  tokens.set(email, token);
+  writeFileSync(TOKENS, JSON.stringify({ ...savedTokens(), [email]: token }));
   return token;
 }
 

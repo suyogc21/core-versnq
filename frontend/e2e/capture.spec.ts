@@ -40,7 +40,7 @@ test("leads arrive from a web form and a CSV import, routed and de-duplicated", 
     mimeType: "text/csv",
     buffer: Buffer.from("Name,Mobile,City\nAsha Rao,98222 55566,Pune\nWeb Visitor,+91 98222-33344,Goa\nNo Contact,,Pune\n"),
   });
-  await expect(mgr.getByText("3 rows")).toBeVisible();
+  await expect(mgr.getByText(/· 3 rows\./)).toBeVisible();
   await mgr.locator("#imp-source").selectOption({ label: "Referral" });
   await mgr.getByRole("button", { name: "Import 3 rows" }).click();
   await expect(mgr.getByText("Finished")).toBeVisible({ timeout: 90_000 });

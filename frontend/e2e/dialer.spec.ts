@@ -9,7 +9,7 @@ import { signIn } from "./helpers";
  * The app's phone part is stood in for here (it records the numbers it was asked to dial). */
 test("Start calling places each call by itself, with Pause", async ({ browser }) => {
   test.setTimeout(90_000);
-  const { base, manager, call } = await companyWithTeams("tailspin");
+  const { base, manager, call } = await companyWithTeams("northwindcalls");
   const sources = (await call("GET", "/api/v1/lead-sources")) as { id: string }[];
   for (const [name, number] of [
     ["Anil", "98111 22233"],
