@@ -217,6 +217,8 @@ All under `https://<slug>.<base domain>`. See `docs/api/openapi.json` for exact 
 - **`POST /conversations/{id}/whatsapp-template` takes only `template_id`**: no variables of your own. The template's `{{lead.…}}` / `{{owner.…}}` fields are filled from the lead (custom values: Planned, C11).
 - **`POST /sequences/{id}/enrol` takes `{"lead_ids": [...]}`**, a list.
 - **`GET /leads/{id}/customer` answers `null` (not 403)** when the role lacks `customers.read` or the lead isn't a customer: don't read `null` as "not a customer" unless the role has the permission.
+- **Phones and emails a public form added are unchecked (6 Dec, security review decision A).** When a form or lead ad adds a new phone or email to an existing lead, it's kept with `is_primary: false` and `label: "From a form, unchecked"`, since anyone who knows the person's email can send a form. A lead can therefore have no `primary_phone` even though it lists a phone. **Only ever message `primary_phone` / `primary_email`; never pick a number from `identities` yourself.**
+- **WhatsApp from such a number starts its own lead.** Its `message.received` carries a new `lead_id` (with `lead.created`), and the lead has `possible_duplicate_of_id` set to the lead the form touched. **Treat it as a stranger:** don't share that other lead's details, invoices or payment links, and don't merge by yourself. A person compares and merges, and `lead.merged` then tells you.
 
 ### Write back
 | Action | Endpoint | Notes |
