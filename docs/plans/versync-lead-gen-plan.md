@@ -10,7 +10,7 @@ For Suyog. Started 6 Dec 2026. We sell Core using Core: the campaigns, replies a
 | Market sized (GetLeads counts, free) | Done |
 | Email sequences drafted (below) | Done: for your edits |
 | Pipeline stages and sources in our workspace | Next |
-| Contact lists exported | Later: just before sending, so the data is fresh |
+| Contact lists exported (6 Dec, at most 3 per company, emails GetLeads has already checked) | Done: 639 send-ready (EdTech 302, real estate 254, UAE 38, LeadSquared 45), in `../versync-leads/` outside every repo. Re-check before sending if more than a month old |
 | Sending domains and mailboxes, then 2 weeks of warm-up | **Later: Suyog buys them** |
 | First sends | After warm-up |
 
