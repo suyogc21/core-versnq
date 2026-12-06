@@ -296,8 +296,12 @@ async def capture_preflight(key: str) -> Response:
 async def capture(key: str, request: Request, ws: WorkspaceDep, db: CrmDb) -> JSONResponse:
     """Public: a website sends a lead. Answers 202 when accepted (new or existing person)."""
     ip = _client_ip(request)
-    if not await hit(f"rl:capture:{key[:40]}:{ip}", 20, 60) or not await hit(
-        f"rl:capture:{key[:40]}", 1000, 3600
+    # Per address well below the form's hourly total (one address can't close the form), but
+    # high enough for a stall at a fair filling forms on one tablet.
+    if (
+        not await hit(f"rl:capture:{key[:40]}:{ip}", 20, 60)
+        or not await hit(f"rl:capture:{key[:40]}:{ip}:h", 120, 3600)
+        or not await hit(f"rl:capture:{key[:40]}", 1000, 3600)
     ):
         return JSONResponse({"detail": "Too many submissions. Try again later."}, 429, headers=CORS)
     try:
@@ -475,8 +479,12 @@ async def send_form(public_id: str, request: Request, ws: WorkspaceDep, db: CrmD
     """Public: someone sends the hosted form. Required answers are checked here too; the lead
     then goes through the same path as every other form (duplicates, routing, timeline)."""
     ip = _client_ip(request)
-    if not await hit(f"rl:form:{public_id[:20]}:{ip}", 20, 60) or not await hit(
-        f"rl:form:{public_id[:20]}", 1000, 3600
+    # Per address well below the form's hourly total (one address can't close the form), but
+    # high enough for a stall at a fair filling forms on one tablet.
+    if (
+        not await hit(f"rl:form:{public_id[:20]}:{ip}", 20, 60)
+        or not await hit(f"rl:form:{public_id[:20]}:{ip}:h", 120, 3600)
+        or not await hit(f"rl:form:{public_id[:20]}", 1000, 3600)
     ):
         raise Invalid("Too many submissions. Try again later.", code="rate_limited")
     src = await _hosted(db, public_id)

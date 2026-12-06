@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
 from app.core.errors import Conflict, Invalid, NotFound
+from app.core.ratelimit import hit
 from app.modules.auth.deps import ActiveUser, CurrentUser, require
 from app.modules.crm import leads as L
 from app.modules.crm.deps import CRM, CrmDb, audit
@@ -772,7 +773,8 @@ async def _by_token(db, token: str) -> Message | None:
 @public.get("/t/o/{token}.gif")
 async def track_open(token: str, db: CrmDb) -> Response:
     msg = await _by_token(db, token)
-    if msg is not None:
+    # One open a minute per email: anyone holding the link can't flood stats and the database.
+    if msg is not None and await hit(f"rl:track:o:{token}", 1, 60):
         await E.record_open(db, msg)
     return Response(PIXEL, media_type="image/gif", headers={"Cache-Control": "no-store"})
 
@@ -781,7 +783,12 @@ async def track_open(token: str, db: CrmDb) -> Response:
 async def track_click(token: str, index: int, db: CrmDb) -> Response:
     """Only ever redirects to a link that was in the email (never an open redirect)."""
     msg = await _by_token(db, token)
-    url = await E.record_click(db, msg, index) if msg is not None else None
+    if msg is None:
+        url = None
+    elif await hit(f"rl:track:c:{token}:{index}", 1, 60):  # one click a minute per link
+        url = await E.record_click(db, msg, index)
+    else:
+        url = msg.links[index] if 0 <= index < len(msg.links or []) else None
     if url is None:
         return HTMLResponse("<p>This link has expired.</p>", status_code=404)
     return RedirectResponse(url, status_code=302)

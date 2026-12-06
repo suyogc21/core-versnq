@@ -185,8 +185,8 @@ async def test_refunds_made_on_razorpay_and_stripe_dashboards(ws, fake):  # noqa
 
     b, s = refund("rfnd_1", 200_000, "e2")
     assert (await c.post(hook, content=b, headers=s)).json()["result"] == "applied"
-    b, s = refund("rfnd_1", 200_000, "e3")  # same refund, new event id: still once
-    assert (await c.post(hook, content=b, headers=s)).json()["result"] == "ignored"
+    b, s = refund("rfnd_1", 200_000, "e3")  # same body, new unsigned event id: a repeat
+    assert (await c.post(hook, content=b, headers=s)).json()["result"] == "duplicate"
     b, s = refund("rfnd_2", 900_000, "e4")  # more than is left: kept for Finance
     assert (await c.post(hook, content=b, headers=s)).json()["result"] == "flagged"
     b, s = refund("rfnd_3", 5, "e5", pay_id="pay_unknown")

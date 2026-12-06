@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.core import secrets as SEC
+from app.core.client_ip import client_ip
 from app.core.config import get_settings
 from app.core.errors import Invalid, NotFound
 from app.core.ratelimit import hit
@@ -276,7 +277,9 @@ async def google_webhook(request: Request, db: CrmDb, ws: WorkspaceDep) -> dict:
     """UNVERIFIED shape (Google Ads lead form webhook): {"lead_id", "user_column_data":
     [{"column_id", "column_name", "string_value"}], "google_key", "campaign_id", "form_id",
     "is_test", …}. Google expects a 200 answer."""
-    if not await hit(f"rl:leadads:google:{ws.id}", 600, 3600):
+    # Per address before the key is known (a stranger can't use up the company's allowance),
+    # per company only once the key is right.
+    if not await hit(f"rl:leadads:google:ip:{client_ip(request)}", 600, 3600):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests")
     raw = await request.body()
     if len(raw) > MAX_BODY:
@@ -293,6 +296,8 @@ async def google_webhook(request: Request, db: CrmDb, ws: WorkspaceDep) -> dict:
     )
     if not key or src is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Unknown key")
+    if not await hit(f"rl:leadads:google:{ws.id}", 600, 3600):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests")
     if not src.is_active or not body.get("lead_id"):
         return {"accepted": 0}
     payload = {

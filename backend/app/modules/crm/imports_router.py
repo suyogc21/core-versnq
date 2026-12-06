@@ -192,10 +192,17 @@ async def problem_rows(import_id: uuid.UUID, db: CrmDb, actor: Importer) -> Plai
         )
     ).all()
     name = imp.file_name.rsplit(".", 1)[0][:80].replace('"', "")
+    await audit(
+        db, actor, "import.problems_downloaded", "import", imp.id, after={"rows": len(rows)}
+    )
     return PlainTextResponse(
         IM.failed_rows_csv(imp, list(rows)),
         media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{name}-problems.csv"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}-problems.csv"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

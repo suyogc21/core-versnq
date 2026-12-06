@@ -464,8 +464,9 @@ async def test_razorpay_link_webhook_repeat_bad_signature_and_wrong_amount(ws, f
     assert r.status_code == 200 and r.json()["result"] == "applied", r.text
     again = await c.post(hook, content=body, headers=sig)
     assert again.json()["result"] == "duplicate"
-    sig2 = sig | {"X-Razorpay-Event-Id": "e2"}  # same payment, new event id: still once
-    assert (await c.post(hook, content=body, headers=sig2)).json()["result"] == "ignored"
+    # The same signed body with a new (unsigned) event id: still a repeat, applied once
+    sig2 = sig | {"X-Razorpay-Event-Id": "e2"}
+    assert (await c.post(hook, content=body, headers=sig2)).json()["result"] == "duplicate"
     out = (await c.get(f"/api/v1/invoices/{inv['id']}", headers=h)).json()
     assert out["status"] == "paid" and len(out["payments"]) == 1
     assert out["payments"][0]["method"] == "gateway" and out["links"][0]["status"] == "paid"

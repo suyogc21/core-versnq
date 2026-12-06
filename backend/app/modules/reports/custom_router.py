@@ -110,9 +110,14 @@ async def run_csv(body: R.ReportDefinition, db: CrmDb, actor: ActiveUser) -> Res
     result = await R.run(db, actor, body)
     await audit(db, actor, "report.downloaded", "report", None, after={"source": body.source})
     return Response(
-        _csv(result), media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="report.csv"'},
-    )  # fmt: skip
+        _csv(result),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": 'attachment; filename="report.csv"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/saved", response_model=list[SavedReportOut])

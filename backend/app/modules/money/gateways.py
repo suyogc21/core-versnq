@@ -169,7 +169,9 @@ class Razorpay:
             raise GatewayError("Bad signature")
         data = json.loads(body)
         event_type = data.get("event", "")
-        event_id = headers.get("x-razorpay-event-id") or hashlib.sha256(body).hexdigest()
+        # The body, not the x-razorpay-event-id header: the signature doesn't cover headers,
+        # so a replayed body with a new id would get past the repeat check.
+        event_id = hashlib.sha256(body).hexdigest()
         paid = None
         if event_type == "payment_link.paid":
             link = data["payload"]["payment_link"]["entity"]

@@ -385,10 +385,15 @@ async def run_queued_imports() -> int:
     return ran
 
 
+def _safe(v) -> str:
+    v = "" if v is None else str(v)
+    return f"'{v}" if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+
 def failed_rows_csv(imp: Import, rows: list[ImportRow]) -> str:
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow([*imp.headers, "Result", "Why"])
-    for r in rows:
-        writer.writerow([*r.data, r.status, r.message or ""])
+    writer.writerow([_safe(h) for h in [*imp.headers, "Result", "Why"]])
+    for r in rows:  # the uploaded cells as they came: a formula must not run in Excel
+        writer.writerow([_safe(v) for v in [*r.data, r.status, r.message or ""]])
     return out.getvalue()
