@@ -8,7 +8,10 @@ WORKDIR /app
 COPY requirements.lock.txt .
 RUN pip install --no-cache-dir --require-hashes --retries 15 --timeout 60 -r requirements.lock.txt
 COPY . .
-RUN chmod +x docker-entrypoint.sh && mkdir -p var/files
+# The API and worker run as their own user, not root (security review 6 Dec). The container
+# starts as root only so the entrypoint can hand older uploaded files to that user, then drops.
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
+    && chmod +x docker-entrypoint.sh && mkdir -p var/files && chown -R app:app var
 
 EXPOSE 8000
 ENTRYPOINT ["./docker-entrypoint.sh"]

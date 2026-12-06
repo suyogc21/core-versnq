@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from app.core import mailer as M
 from app.core.config import get_settings
 from app.core.mailer import ConsoleMailer, Email, FileMailer, get_mailer
@@ -36,11 +38,29 @@ def test_outbox_is_refused_in_production(monkeypatch, tmp_path):
     monkeypatch.setenv("MAIL_OUTBOX_DIR", str(tmp_path))
     monkeypatch.setenv("ENVIRONMENT", "prod")
     monkeypatch.setenv("SECRETS_ENCRYPTION_KEY", "x" * 44)
+    monkeypatch.setenv("SYSTEM_SMTP_HOST", "smtp.example.org")
     get_settings.cache_clear()
     try:
-        assert isinstance(get_mailer(), ConsoleMailer)
+        assert not isinstance(get_mailer(), FileMailer)
     finally:
         get_settings.cache_clear()
+
+
+def test_production_refuses_to_start_without_smtp_or_with_the_example_jwt_secret(monkeypatch):
+    """Without SMTP, sign-in codes and reset links would only be written to the logs."""
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+
+    monkeypatch.setenv("ENVIRONMENT", "prod")
+    monkeypatch.setenv("SECRETS_ENCRYPTION_KEY", "x" * 44)
+    monkeypatch.setenv("SYSTEM_SMTP_HOST", "")
+    with pytest.raises(ValidationError, match="SYSTEM_SMTP_HOST"):
+        Settings()
+    monkeypatch.setenv("SYSTEM_SMTP_HOST", "smtp.example.org")
+    monkeypatch.setenv("JWT_SECRET", "change-me-to-a-long-random-string-of-64-chars")
+    with pytest.raises(ValidationError, match="JWT_SECRET"):
+        Settings()
 
 
 async def test_system_mailbox_sends_and_a_failure_never_breaks_the_caller(monkeypatch):

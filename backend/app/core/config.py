@@ -98,6 +98,13 @@ class Settings(BaseSettings):
             raise ValueError("DEMO_SKIP_2FA must never be on in production")
         if self.environment == "prod" and not self.secrets_encryption_key:
             raise ValueError("SECRETS_ENCRYPTION_KEY is required in production")
+        # Without it, emails (sign-in codes, reset links) would only be written to the logs.
+        if self.environment == "prod" and not self.system_smtp_host:
+            raise ValueError("SYSTEM_SMTP_HOST is required in production")
+        if self.environment == "prod" and self.jwt_secret.lower().startswith(
+            ("change-me", "changeme", "replace")
+        ):
+            raise ValueError("JWT_SECRET is still the example value")
         return self
 
 
