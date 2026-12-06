@@ -25,7 +25,9 @@ async def test_password_change_and_2fa_enable_are_audited(client_for):
     token = (await sign_in(c, email, PASSWORD)).json()["access_token"]
     secret = (await c.post("/api/v1/auth/2fa/setup", headers=bearer(token))).json()["secret"]
     await c.post(
-        "/api/v1/auth/2fa/enable", json={"code": pyotp.TOTP(secret).now()}, headers=bearer(token)
+        "/api/v1/auth/2fa/enable",
+        json={"code": pyotp.TOTP(secret).now(), "password": PASSWORD},
+        headers=bearer(token),
     )
     await c.post(
         "/api/v1/auth/password/change",

@@ -60,11 +60,12 @@ export const getsEmailCode = (url: string, email: string) => url !== STAFF && !e
 
 
 /** Complete the "turn on two-factor" screen; returns the secret for later sign-ins. */
-export async function turnOnTwoFactor(page: Page): Promise<string> {
+export async function turnOnTwoFactor(page: Page, password: string): Promise<string> {
   const field = page.getByLabel("6-digit code from the app");
   await expect(field).toBeVisible();
   const secret = (await page.locator("p.font-mono").innerText()).trim();
   await field.fill(totp(secret));
+  await page.getByLabel("Your password").fill(password);
   await page.getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByText("Two-factor authentication is on.")).toBeVisible();
   // The 10 backup codes are shown once (go-live G-4): confirm they were saved.

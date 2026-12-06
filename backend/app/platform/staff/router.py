@@ -31,6 +31,7 @@ from app.core.twofactor import (
     new_secret,
     provisioning_uri,
     verify_code,
+    verify_code_once,
 )
 from app.platform.staff import service
 from app.platform.staff.models import PlatformStaff
@@ -42,7 +43,9 @@ REFRESH_COOKIE = "staff_refresh"
 _COOKIE_PATH = "/platform/auth"
 _GENERIC_401 = "Invalid email or password"
 LOGIN_PER_IP = (10, 60)
-FAILS_PER_ACCOUNT = (5, 15 * 60)
+FAILS_PER_ACCOUNT = (5, 15 * 60)  # per account and address; counted before checking (no races)
+FAILS_PER_ACCOUNT_ALL = (30, 15 * 60)
+WRONG_CODES_PER_STAFF = (10, 15 * 60)
 MFA_TRIES = (5, MFA_CHALLENGE_MINUTES * 60)
 _bearer = HTTPBearer(auto_error=False)
 
@@ -65,6 +68,8 @@ async def current_staff_any(
         raise _unauthorized() from None
     staff = await db.get(PlatformStaff, claims.sub)
     if staff is None or not staff.is_active:
+        raise _unauthorized()
+    if await service.signed_out_after(staff.id, claims.issued_at):
         raise _unauthorized()
     return staff
 
@@ -102,15 +107,16 @@ def _issue(response: Response, access: str, refresh_plain: str) -> LoginOut:
 @router.post("/login", response_model=LoginOut)
 async def login(body: LoginIn, request: Request, response: Response, db: Db) -> LoginOut:
     await ratelimit.enforce(f"rl:staff-login:ip:{_ip(request)}", *LOGIN_PER_IP)
-    fail_key = f"rl:staff-login:fail:{body.email.lower()}"
-    if await ratelimit.count(fail_key) >= FAILS_PER_ACCOUNT[0]:
-        raise ratelimit.too_many()
+    account = f"rl:staff-login:fail:{body.email.lower()}"
+    fail_key = f"{account}:{_ip(request)}"
+    await ratelimit.reserve(fail_key, *FAILS_PER_ACCOUNT)
+    await ratelimit.reserve(account, *FAILS_PER_ACCOUNT_ALL)
     try:
         staff = await service.authenticate(db, body.email, body.password)
     except service.AuthError:
-        await ratelimit.hit(fail_key, *FAILS_PER_ACCOUNT)
         raise _unauthorized(_GENERIC_401) from None
     await ratelimit.clear(fail_key)
+    await ratelimit.give_back(account)
     if staff.totp_enabled:
         challenge = create_access_token(staff.id, "staff_mfa", None, minutes=MFA_CHALLENGE_MINUTES)
         return LoginOut(two_factor_required=True, challenge_token=challenge)
@@ -134,12 +140,17 @@ async def verify_two_factor(
         raise _unauthorized("Invalid code")
     from app.core import recovery as RC
 
+    wrong_key = f"rl:staff-mfa:staff:{staff.id}"
+    await ratelimit.reserve(wrong_key, *WRONG_CODES_PER_STAFF)
     if RC.looks_like(body.code):  # a backup code (lost phone, go-live G-4)
         ok = await service.use_recovery_code(db, staff, body.code)
     else:
-        ok = verify_code(decrypt_secret(staff.totp_secret_enc), body.code)
+        ok = await verify_code_once(
+            f"staff:{staff.id}", decrypt_secret(staff.totp_secret_enc), body.code
+        )
     if not ok:
         raise _unauthorized("Invalid code")
+    await ratelimit.clear(wrong_key)
     access, refresh_plain = await service.open_session(
         db, staff, _ip(request), request.headers.get("user-agent")
     )
@@ -207,8 +218,13 @@ async def setup_two_factor(staff: AnyStaff) -> TwoFactorSetupOut:
 @router.post("/2fa/enable", response_model=RecoveryCodesOut)
 async def enable_two_factor(body: TwoFactorEnableIn, staff: AnyStaff, db: Db) -> RecoveryCodesOut:
     """Turns the app on and returns 10 one-time backup codes, shown only now (G-4)."""
+    from app.core.security import verify_password
+
     if staff.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "Two-factor is already enabled")
+    await ratelimit.enforce(f"rl:staff-2fa-enable:{staff.id}", *MFA_TRIES)
+    if not verify_password(body.password, staff.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Password is wrong")
     if not staff.totp_secret_enc or not verify_code(
         decrypt_secret(staff.totp_secret_enc), body.code
     ):

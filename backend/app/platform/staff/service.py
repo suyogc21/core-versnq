@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import skips_2fa_for_demo
 from app.core.security import (
+    ACCESS_TOKEN_MINUTES,
     DUMMY_PASSWORD_HASH,
     REFRESH_TOKEN_DAYS,
     create_access_token,
@@ -92,6 +93,9 @@ async def logout(db: AsyncSession, plain_token: str) -> None:
     )
 
 
+SIGNED_OUT_KEY = "staff:signed-out:{}"  # access tokens issued before this stop working at once
+
+
 async def revoke_all_sessions(db: AsyncSession, staff_id) -> None:
     await db.execute(
         update(PlatformStaffSession)
@@ -99,6 +103,18 @@ async def revoke_all_sessions(db: AsyncSession, staff_id) -> None:
         .where(PlatformStaffSession.revoked_at.is_(None))
         .values(revoked_at=_now())
     )
+    # Access tokens live 15 minutes; a password change after a break-in ends them now.
+    from app.core.ratelimit import get_redis
+
+    stamp = int(_now().timestamp())
+    await get_redis().set(SIGNED_OUT_KEY.format(staff_id), stamp, ex=ACCESS_TOKEN_MINUTES * 60 + 60)
+
+
+async def signed_out_after(staff_id, issued_at: int) -> bool:
+    from app.core.ratelimit import get_redis
+
+    stamp = await get_redis().get(SIGNED_OUT_KEY.format(staff_id))
+    return stamp is not None and issued_at < int(stamp)
 
 
 async def change_password(db: AsyncSession, staff: PlatformStaff, current: str, new: str) -> None:

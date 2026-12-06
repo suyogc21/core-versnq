@@ -1,7 +1,16 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 
 from app.core import ratelimit
 from app.core import recovery as RC
@@ -34,6 +43,7 @@ from app.core.twofactor import (
     new_secret,
     provisioning_uri,
     verify_code,
+    verify_code_once,
 )
 from app.modules.audit.models import record
 from app.modules.auth import email_code, service
@@ -62,8 +72,14 @@ _GENERIC_401 = "Invalid email or password"
 _BAD_LINK = "This link is invalid or has expired"
 # Generous: a whole office may share one address. Guessing is stopped per account (below).
 LOGIN_PER_IP = (60, 60)
+# Wrong passwords: 5 per account from one address (so a stranger can't lock the real person
+# out), and 30 per account from everywhere (spread-out guessing). Counted before the password is
+# checked, so parallel requests can't slip past; a right password gives its count back.
 FAILS_PER_ACCOUNT = (5, 15 * 60)
+FAILS_PER_ACCOUNT_ALL = (30, 15 * 60)
+WRONG_CODES_PER_USER = (10, 15 * 60)  # 2FA: per person, whatever the challenge
 FORGOT_PER_IP = (5, 3600)
+FORGOT_PER_EMAIL = (3, 3600)
 MFA_TRIES = (5, email_code.CODE_MINUTES * 60)
 CODES_PER_USER = (10, 3600)  # emailed sign-in codes, so a known password can't flood an inbox
 RESEND_GAP = (1, 60)
@@ -158,19 +174,20 @@ async def login(
         known = await service.find_by_email(db, body.email)
         await _failed(db, ws.id, body.email, known, "password", "ip_not_allowed", request)
         raise HTTPException(status.HTTP_403_FORBIDDEN, IP_REFUSED)
-    fail_key = f"rl:login:fail:{ws.id}:{body.email.lower()}"
-    if await ratelimit.count(fail_key) >= FAILS_PER_ACCOUNT[0]:
-        raise ratelimit.too_many()
+    account = f"rl:login:fail:{ws.id}:{body.email.lower()}"
+    fail_key = f"{account}:{_ip(request)}"
+    await ratelimit.reserve(fail_key, *FAILS_PER_ACCOUNT)
+    await ratelimit.reserve(account, *FAILS_PER_ACCOUNT_ALL)
     try:
         user = await service.authenticate(db, body.email, body.password)
     except service.AuthError:
         known = await service.find_by_email(db, body.email)
-        await ratelimit.hit(fail_key, *FAILS_PER_ACCOUNT)
         if known is not None and await ratelimit.count(fail_key) == FAILS_PER_ACCOUNT[0]:
             await SEC.alert_failed_sign_ins(db, mailer, ws.id, known, ws.name, _ip(request))
         await _failed(db, ws.id, body.email, known, "password", "wrong_password", request)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, _GENERIC_401) from None
     await ratelimit.clear(fail_key)
+    await ratelimit.give_back(account)
     if user.totp_enabled:
         challenge = create_access_token(user.id, "user_mfa", ws.id, minutes=MFA_CHALLENGE_MINUTES)
         return LoginOut(
@@ -207,17 +224,22 @@ async def verify_two_factor(
     user = await db.get(User, claims.sub)
     if claims.tenant_id != ws.id or user is None or user.status != "active":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid code")
+    wrong_key = f"rl:mfa:user:{user.id}"
+    await ratelimit.reserve(wrong_key, *WRONG_CODES_PER_USER)
     used_backup = False
     if user.totp_enabled and RC.looks_like(body.code):  # a backup code (lost phone, G-4)
         ok = used_backup = await service.use_recovery_code(db, user, body.code)
     elif user.totp_enabled:
-        ok = verify_code(decrypt_secret(user.totp_secret_enc), body.code)
+        ok = await verify_code_once(
+            f"user:{user.id}", decrypt_secret(user.totp_secret_enc), body.code
+        )
     else:
         ok = await email_code.check(body.challenge_token, body.code)
     method = "backup_code" if used_backup else "app_code" if user.totp_enabled else "email_code"
     if not ok:
         await _failed(db, ws.id, user.email, user, method, "wrong_code", request)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid code")
+    await ratelimit.clear(wrong_key)
     if not SEC.ip_allowed(await SEC.settings_of(db, ws.id), _ip(request)):
         await _failed(db, ws.id, user.email, user, method, "ip_not_allowed", request)
         raise HTTPException(status.HTTP_403_FORBIDDEN, IP_REFUSED)
@@ -323,15 +345,25 @@ async def accept_invite(body: AcceptInviteIn, request: Request, db: TenantDb) ->
 
 @router.post("/password/forgot", status_code=status.HTTP_202_ACCEPTED)
 async def forgot_password(
-    body: ForgotIn, request: Request, ws: WorkspaceDep, db: TenantDb, mailer: MailerDep
+    body: ForgotIn,
+    request: Request,
+    ws: WorkspaceDep,
+    db: TenantDb,
+    mailer: MailerDep,
+    background: BackgroundTasks,
 ) -> dict:
     await ratelimit.enforce(f"rl:forgot:ip:{_ip(request)}", *FORGOT_PER_IP)
+    # Per address too (rotating IPs can't flood someone's inbox). Over it, the answer is the
+    # same and nothing is sent, so it reveals nothing about which addresses have accounts.
+    if not await ratelimit.hit(f"rl:forgot:email:{ws.id}:{body.email.lower()}", *FORGOT_PER_EMAIL):
+        return {"detail": "If that account exists, a reset link has been sent."}
     found = await service.request_reset(db, body.email)
     if found:
         user, plain = found
         await db.commit()  # the link must exist before it is emailed
         link = f"https://{ws.slug}.{get_settings().base_domain}/reset-password?token={plain}"
-        await _send(
+        background.add_task(  # after the answer, so both cases take the same time
+            _send,
             mailer,
             Email(
                 to=user.email,
@@ -384,6 +416,9 @@ async def enable_two_factor(
     u = current.user
     if u.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "Two-factor is already enabled")
+    await ratelimit.enforce(f"rl:2fa-enable:{u.id}", *MFA_TRIES)
+    if not u.password_hash or not verify_password(body.password, u.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Password is wrong")
     if not u.totp_secret_enc or not verify_code(decrypt_secret(u.totp_secret_enc), body.code):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid code")
     u.totp_enabled = True

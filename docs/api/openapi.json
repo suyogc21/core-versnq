@@ -25431,10 +25431,17 @@
             "minLength": 6,
             "title": "Code",
             "type": "string"
+          },
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
           }
         },
         "required": [
-          "code"
+          "code",
+          "password"
         ],
         "title": "TwoFactorEnableIn",
         "type": "object"
@@ -46764,6 +46771,22 @@
                 }
               ],
               "title": "Error"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "gmail_flow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gmail Flow"
             }
           }
         ],

@@ -34,6 +34,8 @@ class TwoFactorSetupOut(BaseModel):
 
 class TwoFactorEnableIn(BaseModel):
     code: str = Field(min_length=6, max_length=6)
+    # The password again, so a borrowed session can't put its own authenticator on the account.
+    password: str = Field(min_length=1, max_length=256)
 
 
 class RecoveryCodesOut(BaseModel):

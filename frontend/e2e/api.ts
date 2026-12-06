@@ -44,7 +44,7 @@ async function firstSignIn(ctx: APIRequestContext, base: string, prefix: string,
     const me = await call(ctx, "GET", `${base}${prefix}/auth/me`, login.access_token);
     if (!me.restrictions.includes("two_factor_setup_required")) return login.access_token as string;
     const setup = await call(ctx, "POST", `${base}${prefix}/auth/2fa/setup`, login.access_token);
-    await call(ctx, "POST", `${base}${prefix}/auth/2fa/enable`, login.access_token, { code: totp(setup.secret) });
+    await call(ctx, "POST", `${base}${prefix}/auth/2fa/enable`, login.access_token, { code: totp(setup.secret), password });
     return login.access_token as string;
   }
   throw new Error(`${email} already has 2FA from an earlier run; the e2e database is rebuilt per run`);

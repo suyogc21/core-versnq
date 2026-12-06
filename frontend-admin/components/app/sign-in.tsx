@@ -154,7 +154,7 @@ export function TwoFactorSetupScreen() {
   const { reloadMe, logout } = useAuth();
   const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
-  const form = useForm<{ code: string }>();
+  const form = useForm<{ code: string; password: string }>();
   const start = useMutation({
     mutationFn: async () => unwrap(await api.POST("/platform/auth/2fa/setup")),
     onSuccess: setSetup,
@@ -163,9 +163,9 @@ export function TwoFactorSetupScreen() {
   const { mutate: startSetup } = start;
   useEffect(() => startSetup(), [startSetup]);
 
-  const submit = form.handleSubmit(async ({ code }) => {
+  const submit = form.handleSubmit(async ({ code, password }) => {
     try {
-      const r = unwrap(await api.POST("/platform/auth/2fa/enable", { body: { code: code.trim() } }));
+      const r = unwrap(await api.POST("/platform/auth/2fa/enable", { body: { code: code.trim(), password } }));
       toast.success("Two-factor authentication is on.");
       setCodes(r.recovery_codes); // shown once; Done then opens the console
     } catch (e) {
@@ -194,6 +194,14 @@ export function TwoFactorSetupScreen() {
             maxLength={6}
             error={form.formState.errors.code?.message}
             {...form.register("code", { required: "Enter the code", pattern: { value: /^\d{6}$/, message: "6 digits" } })}
+          />
+          <Field
+            id="tfa-password"
+            label="Your password"
+            type="password"
+            autoComplete="current-password"
+            error={form.formState.errors.password?.message}
+            {...form.register("password", { required: "Enter your password" })}
           />
           <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
             Turn on

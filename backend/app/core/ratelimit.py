@@ -33,6 +33,18 @@ async def enforce(key: str, limit: int, window_seconds: int) -> None:
         raise too_many()
 
 
+async def reserve(key: str, limit: int, window_seconds: int) -> None:
+    """Count an attempt before doing it (so parallel requests can't all slip under the limit);
+    give_back() or clear() it when the attempt turns out fine."""
+    await enforce(key, limit, window_seconds)
+
+
+async def give_back(key: str) -> None:
+    r = get_redis()
+    if int(await r.decr(key)) < 0:
+        await r.delete(key)
+
+
 async def count(key: str) -> int:
     value = await get_redis().get(key)
     return int(value or 0)

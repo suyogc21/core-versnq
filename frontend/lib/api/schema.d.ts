@@ -17100,6 +17100,8 @@ export interface components {
         TwoFactorEnableIn: {
             /** Code */
             code: string;
+            /** Password */
+            password: string;
         };
         /** TwoFactorSetupOut */
         TwoFactorSetupOut: {
@@ -28505,7 +28507,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                gmail_flow?: string | null;
+            };
         };
         requestBody?: never;
         responses: {

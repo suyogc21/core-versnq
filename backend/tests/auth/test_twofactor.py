@@ -44,9 +44,15 @@ async def test_setup_and_enable_2fa_unlocks_owner(client_for):
     secret = setup.json()["secret"]
     assert setup.json()["otpauth_uri"].startswith("otpauth://totp/")
 
-    wrong = await c.post("/api/v1/auth/2fa/enable", json={"code": "000000"}, headers=bearer(token))
+    wrong = await c.post(
+        "/api/v1/auth/2fa/enable",
+        json={"code": "000000", "password": PASSWORD},
+        headers=bearer(token),
+    )
     right = await c.post(
-        "/api/v1/auth/2fa/enable", json={"code": pyotp.TOTP(secret).now()}, headers=bearer(token)
+        "/api/v1/auth/2fa/enable",
+        json={"code": pyotp.TOTP(secret).now(), "password": PASSWORD},
+        headers=bearer(token),
     )
 
     assert (
@@ -144,7 +150,9 @@ async def test_staff_can_set_up_2fa():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         secret = (await c.post("/platform/auth/2fa/setup", headers=headers)).json()["secret"]
         r = await c.post(
-            "/platform/auth/2fa/enable", json={"code": pyotp.TOTP(secret).now()}, headers=headers
+            "/platform/auth/2fa/enable",
+            json={"code": pyotp.TOTP(secret).now(), "password": "s3cret-pass-123"},
+            headers=headers,
         )
         after = await c.get("/platform/tenants", headers=headers)
     assert (

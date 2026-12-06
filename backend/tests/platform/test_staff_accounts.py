@@ -54,7 +54,9 @@ async def test_new_staff_must_change_password_then_set_up_2fa(client):
         "secret"
     ]
     await client.post(
-        "/platform/auth/2fa/enable", json={"code": pyotp.TOTP(secret).now()}, headers=_bearer(token)
+        "/platform/auth/2fa/enable",
+        json={"code": pyotp.TOTP(secret).now(), "password": "my-own-staff-pass-1"},
+        headers=_bearer(token),
     )
     third = await client.get("/platform/tenants", headers=_bearer(token))
 

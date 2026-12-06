@@ -21,8 +21,8 @@ async def _with_app(c, tenant_id, role_key="sales_user"):
     user_id, email = await make_user(tenant_id, role_key=role_key)
     token = (await sign_in(c, email, PASSWORD)).json()["access_token"]
     secret = (await c.post("/api/v1/auth/2fa/setup", headers=bearer(token))).json()["secret"]
-    r = await c.post("/api/v1/auth/2fa/enable", json={"code": pyotp.TOTP(secret).now()},
-                     headers=bearer(token))  # fmt: skip
+    body = {"code": pyotp.TOTP(secret).now(), "password": PASSWORD}
+    r = await c.post("/api/v1/auth/2fa/enable", json=body, headers=bearer(token))
     assert r.status_code == 200, r.text
     return user_id, email, token, secret, r.json()["recovery_codes"]
 
@@ -136,8 +136,9 @@ async def test_staff_get_backup_codes_too():
         token = login.json()["access_token"]
         h = {"Authorization": f"Bearer {token}"}
         secret = (await s.post("/platform/auth/2fa/setup", headers=h)).json()["secret"]
-        codes = (await s.post("/platform/auth/2fa/enable", json={"code": pyotp.TOTP(secret).now()},
-                              headers=h)).json()["recovery_codes"]  # fmt: skip
+        body = {"code": pyotp.TOTP(secret).now(), "password": "s3cret-pass-123"}
+        enabled = await s.post("/platform/auth/2fa/enable", json=body, headers=h)
+        codes = enabled.json()["recovery_codes"]
 
         async def challenge():
             r = await s.post("/platform/auth/login",
