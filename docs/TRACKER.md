@@ -73,7 +73,7 @@ Recounted Nov 16 by the rule above: 🟡 doesn't count as done. The earlier "46 
 | Sign-out after idle time, per company | S | 🟡 built Nov 16 (batch 1) |
 | IP allowlist, per company | S | 🟡 built Nov 16 (batch 1) |
 | Email after repeated failed sign-ins | S | 🟡 built Nov 16 (batch 1) |
-| Security review 6 Dec (`security/review-2026-12-06.md`): Next.js 16.5.0, 18 fixes (2FA guessing limit, per-address lockout, single-use codes, Gmail sign-in tied to the browser, non-root backend, startup checks, CSP and more), decisions A–C | M | ✅ live 6 Dec; the WhatsApp part of A (form numbers unchecked) after the next deploy |
+| Security review 6 Dec (`security/review-2026-12-06.md`): Next.js 16.5.0, 18 fixes (2FA guessing limit, per-address lockout, single-use codes, Gmail sign-in tied to the browser, non-root backend, startup checks, CSP and more), decisions A–C | M | ✅ live 6 Dec |
 | Data protection: export everything, full erasure, breach runbook (DPDP and GDPR) | M | ✅ live; walk-through Nov 17: export zip downloads, a person's data, erasure (runbook in `security/breach-runbook.md`) |
 
 ### Phase 2: phone calls (7): decided Nov 16 (plan: `plans/calls-plan.md`)
@@ -141,4 +141,4 @@ Recounted Nov 16 by the rule above: 🟡 doesn't count as done. The earlier "46 
 | 2026-11-17 | Old-phone fix (Android 9 / Chrome 101) live; app 0.5.1 signed and downloadable; call notes (summary + private recording link) to the CRM; HubSpot connector (migrations 0048–0049); 688 tests |
 | 2026-11-17 | Deployed (0050). Walk-through on the live server in the test company: every screen on laptop and phone, and 18 journeys, all pass. Data region and extra CRM connectors parked until a customer asks |
 | 2026-11-17 | Recounted from the rows (the summary had drifted): ✅ 56 (48%), 🟡 45 (39%), ⬜ 15 (13%) of 116 |
-| 2026-12-06 | Security review: Next.js 16.5.0 and all 18 fixes plus decisions A–C live (one 10-minute outage at the non-root switch, fixed); form-added numbers kept unchecked for WhatsApp (not deployed yet). Recounted: ✅ 58 (49%), 🟡 45 (38%), ⬜ 15 (13%) of 118 |
+| 2026-12-06 | Security review: Next.js 16.5.0 and all 18 fixes plus decisions A–C live (one 10-minute outage at the non-root switch, fixed); form-added numbers kept unchecked for WhatsApp (live the same day). Recounted: ✅ 58 (49%), 🟡 45 (38%), ⬜ 15 (13%) of 118 |
