@@ -125,7 +125,8 @@ async def test_closed_hidden_other_company_spam_and_repeat(ws, client_for):
     assert spam.status_code == 201 and elsewhere.status_code == 404
     assert first.status_code == 201 and again.status_code == 201
     (lead,) = await _leads(tenant_id)  # the repeat updated the same person
-    assert lead.primary_email == "ravi@example.org"
+    # the email from the form is kept, but not as the main one (security review 6 Dec, A)
+    assert lead.primary_email is None
     assert closed_page["closed"] is True and closed_page["fields"] == []
     assert closed_send.status_code == 422 and closed_send.json()["code"] == "form_closed"
     assert page_off.status_code == 404

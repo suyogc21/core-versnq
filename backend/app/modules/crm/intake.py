@@ -321,11 +321,15 @@ async def reenquire(db: AsyncSession, lead: Lead, inc: Incoming, actor: CurrentU
         keep = [
             L.IdentityInput(i.type, i.value, i.label, i.is_primary, i.is_whatsapp) for i in existing
         ]
+        # From a public form (anyone who knows the person's email can send one): new numbers
+        # and addresses are added, never as the main one, so reminders and payment links
+        # can't be redirected to a stranger (security review 6 Dec, decision A).
         await L.set_identities(
             db,
             lead,
             keep + [L.IdentityInput(**{**i.__dict__, "is_primary": False}) for i in new],
             country,
+            pick_primary=inc.created_via != "form",
         )
         filled.append("identities")
     rules = await A.rules(db, actor, "lead")

@@ -100,9 +100,16 @@ class IdentityInput:
 
 
 async def set_identities(
-    db: AsyncSession, lead: Lead, items: list[IdentityInput], country: str
+    db: AsyncSession,
+    lead: Lead,
+    items: list[IdentityInput],
+    country: str,
+    *,
+    pick_primary: bool = True,
 ) -> None:
-    """Replace the lead's identities. R1: at least one phone, email or LinkedIn profile."""
+    """Replace the lead's identities. R1: at least one phone, email or LinkedIn profile.
+    pick_primary=False: a type with no primary stays without one (details from a public form
+    on an existing lead are kept, but never become the number or address Core uses)."""
     if not items:
         raise Invalid("Add at least one phone, email or LinkedIn profile")
     rows: list[LeadIdentity] = []
@@ -126,7 +133,7 @@ async def set_identities(
         )
     for kind in ("email", "phone", "linkedin"):  # exactly one primary per type
         of_kind = [r for r in rows if r.type == kind]
-        if of_kind and not any(r.is_primary for r in of_kind):
+        if of_kind and not any(r.is_primary for r in of_kind) and pick_primary:
             of_kind[0].is_primary = True
         for extra in [r for r in of_kind if r.is_primary][1:]:
             extra.is_primary = False

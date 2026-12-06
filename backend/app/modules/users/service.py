@@ -91,6 +91,14 @@ def _can_touch(actor: CurrentUser, target_role: Role) -> None:
         raise Forbidden("Only an Owner can manage Owners")
 
 
+async def _can_take_over(db: AsyncSession, actor: CurrentUser, target_role: Role) -> None:
+    """A temporary password or a 2FA reset hands over the account, so only for people whose
+    role the actor fully holds (security review 6 Dec, decision C)."""
+    _can_touch(actor, target_role)
+    if await effective_permissions(db, target_role) - actor.permissions:
+        raise Forbidden("This person can do things you can't. Ask an Owner.")
+
+
 async def _assignable_role(db: AsyncSession, actor: CurrentUser, role_id: uuid.UUID) -> Role:
     role = await db.get(Role, role_id)  # RLS: another tenant's role is simply not found
     if role is None:
@@ -159,7 +167,7 @@ async def set_status(db: AsyncSession, actor: CurrentUser, target: User, status:
 
 async def set_temporary_password(db: AsyncSession, actor: CurrentUser, target: User) -> str:
     _not_self(actor, target)
-    _can_touch(actor, await _role_of(db, target))
+    await _can_take_over(db, actor, await _role_of(db, target))
     if target.status != "active":
         raise Conflict("Only active users can get a temporary password")
     before = _snap(target)
@@ -177,7 +185,7 @@ async def reset_two_factor(db: AsyncSession, actor: CurrentUser, target: User) -
     from app.modules.auth.service import clear_recovery_codes
 
     _not_self(actor, target)
-    _can_touch(actor, await _role_of(db, target))
+    await _can_take_over(db, actor, await _role_of(db, target))
     if not target.totp_enabled:
         raise Conflict("This person doesn't use an authenticator app")
     target.totp_enabled, target.totp_secret_enc = False, None

@@ -34,7 +34,9 @@ async def test_same_phone_in_another_format_updates_the_existing_lead(ws):
     found = await lead(tenant_id, first)
     # Blanks filled, nothing the team had is overwritten, the owner is kept.
     assert (found.first_name, found.last_name, found.city) == ("Rahul", "Mehta", "Pune")
-    assert found.owner_user_id == owner_id and found.primary_email == "rahul@example.org"
+    # The new email is kept on the lead, but a form can't make it the main one (security
+    # review 6 Dec, decision A): anyone who knows the phone number could have sent it.
+    assert found.owner_user_id == owner_id and found.primary_email is None
     assert found.primary_phone == "+919876543210" and found.version == 2
     assert (await activities(tenant_id, first))[-1] == "re_enquiry"
     assert ("re_enquiry", "Rahul Mehta enquired again") in await notifications(tenant_id, owner_id)
