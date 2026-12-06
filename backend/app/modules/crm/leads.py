@@ -90,6 +90,15 @@ async def owner_team(db: AsyncSession, user_id: uuid.UUID | None) -> uuid.UUID |
 
 
 # ---------- identities ----------
+FROM_A_FORM = "From a form, unchecked"  # label on details a public form added to someone's lead
+
+
+def unchecked(identity) -> bool:
+    """Added by a public form to an existing lead and not yet made the main one by the team:
+    anyone who knows the person's email could have sent it (security review 6 Dec, A)."""
+    return identity.label == FROM_A_FORM and not identity.is_primary
+
+
 @dataclass
 class IdentityInput:
     type: str

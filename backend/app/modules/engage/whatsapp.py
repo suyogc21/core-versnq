@@ -25,7 +25,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import secrets as SEC
@@ -671,9 +671,21 @@ async def _lead_for(db: AsyncSession, tenant_id: uuid.UUID, wa_id: str) -> Lead 
         select(Lead)
         .join(LeadIdentity, LeadIdentity.lead_id == Lead.id)
         .where(LeadIdentity.type == "phone", LeadIdentity.value_normalized == phone)
+        # A number a public form added to someone's lead isn't theirs until the team says so:
+        # its messages start a lead of their own, flagged as a possible duplicate (_new_lead).
+        .where(or_(LeadIdentity.label.is_distinct_from(L.FROM_A_FORM), LeadIdentity.is_primary))
         .order_by(Lead.is_open.desc(), Lead.last_activity_at.desc().nulls_last())
         .limit(1)
     )
+
+
+async def _only_from_a_form(db: AsyncSession, phone: str) -> bool:
+    found = await db.scalars(
+        select(LeadIdentity).where(
+            LeadIdentity.type == "phone", LeadIdentity.value_normalized == phone
+        )
+    )
+    return any(L.unchecked(i) for i in found)
 
 
 async def _new_lead(
@@ -698,6 +710,7 @@ async def _new_lead(
     if source is None:
         return None
     first, _, last = (name or "").strip().partition(" ")
+    phone = normalize("phone", "+" + wa_id, await L.tenant_country(db, tenant_id))
     acct = await db.scalar(select(WhatsAppAccount))  # its brand, when the company has brands
     out = await I.intake(
         db,
@@ -714,7 +727,9 @@ async def _new_lead(
             via_label="WhatsApp",
             brand_id=acct.brand_id if acct else None,
         ),
-        policy="update",
+        # A number a form put on someone's lead (_lead_for skipped it): a new lead, flagged so
+        # the team can compare and merge, rather than this sender's messages on that lead.
+        policy="flag" if await _only_from_a_form(db, phone) else "update",
     )
     return out.lead
 

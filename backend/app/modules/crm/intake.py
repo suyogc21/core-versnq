@@ -323,13 +323,17 @@ async def reenquire(db: AsyncSession, lead: Lead, inc: Incoming, actor: CurrentU
         ]
         # From a public form (anyone who knows the person's email can send one): new numbers
         # and addresses are added, never as the main one, so reminders and payment links
-        # can't be redirected to a stranger (security review 6 Dec, decision A).
+        # can't be redirected to a stranger (security review 6 Dec, decision A). They're labelled
+        # unchecked, so WhatsApp from that number doesn't land on this lead either.
+        form = inc.created_via == "form"
+        if form:
+            new = [L.IdentityInput(i.type, i.value, L.FROM_A_FORM, False, False) for i in new]
         await L.set_identities(
             db,
             lead,
             keep + [L.IdentityInput(**{**i.__dict__, "is_primary": False}) for i in new],
             country,
-            pick_primary=inc.created_via != "form",
+            pick_primary=not form,
         )
         filled.append("identities")
     rules = await A.rules(db, actor, "lead")

@@ -260,6 +260,8 @@ export function FactRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+const FROM_A_FORM = "From a form, unchecked"; // the backend's label (crm/leads.py)
+
 const ICON: Record<string, string> = {
   call: "📞",
   note: "📝",
@@ -325,7 +327,11 @@ export function EditLead({ lead, onDeleted }: { lead: Lead; onDeleted?: () => vo
   const sources = useSources();
   const refresh = useRefreshLead();
   const label = useLabels();
-  const first = (type: string) => lead.identities.find((i) => i.type === type)?.value ?? "";
+  // Only the main one goes in the field: a number or address a public form added stays aside
+  // until someone here makes it the main one (security review 6 Dec, decision A).
+  const main = (type: string) => lead.identities.find((i) => i.type === type && i.is_primary);
+  const first = (type: string) => main(type)?.value ?? "";
+  const extras = lead.identities.filter((i) => !i.is_primary);
   const [v, setV] = useState({
     first_name: lead.first_name ?? "",
     last_name: lead.last_name ?? "",
@@ -343,16 +349,25 @@ export function EditLead({ lead, onDeleted }: { lead: Lead; onDeleted?: () => vo
   const editable = can("leads.edit");
   const layout = useLayout("lead");
   const may = (key: string) => accessOf(layout.data, key); // edit / view / hidden (step 8)
+  const field = (type: string) => v[type as "phone" | "email" | "linkedin"];
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value });
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    // Keep extra identities (second phone, etc.) and replace the first of each type.
-    const others = lead.identities.filter((i, idx, all) => all.findIndex((x) => x.type === i.type) !== idx);
+    // Keep extra identities (second phone, etc.) and replace the main one of each type. One
+    // made main with "Use as main" leaves the extras, and the old main one stays as an extra.
+    const promoted = (type: string) => extras.some((i) => i.type === type && i.value === field(type));
+    const others = [
+      ...extras.filter((i) => i.value !== field(i.type)),
+      ...(["phone", "email", "linkedin"] as const).flatMap((t) => {
+        const old = main(t);
+        return old && promoted(t) ? [{ ...old, label: null }] : [];
+      }),
+    ];
     const identities = [
       v.phone
-        ? identity("phone", v.phone, { is_primary: true, is_whatsapp: lead.identities.find((i) => i.type === "phone")?.is_whatsapp ?? true })
+        ? identity("phone", v.phone, { is_primary: true, is_whatsapp: main("phone")?.is_whatsapp ?? true })
         : null,
       v.email ? identity("email", v.email, { is_primary: true }) : null,
       v.linkedin ? identity("linkedin", v.linkedin, { is_primary: true }) : null,
@@ -413,6 +428,25 @@ export function EditLead({ lead, onDeleted }: { lead: Lead; onDeleted?: () => vo
           <LabeledInput id="e-phone" label="Phone" type="tel" value={v.phone} onChange={set("phone")} disabled={may("phone") !== "edit"} />
           <LabeledInput id="e-email" label="Email" type="email" value={v.email} onChange={set("email")} disabled={may("email") !== "edit"} />
           <LabeledInput id="e-linkedin" label="LinkedIn profile" value={v.linkedin} onChange={set("linkedin")} />
+          {extras.length > 0 && (
+            <div className="space-y-1 sm:col-span-2">
+              <p className="text-sm font-medium">Other phones and emails</p>
+              {extras.map((i) => (
+                <div key={`${i.type}:${i.value_normalized}`} className="flex flex-wrap items-center gap-2 text-sm">
+                  <span>{i.value}</span>
+                  {i.label && <span className={i.label === FROM_A_FORM ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}>{i.label}</span>}
+                  {may(i.type) === "edit" && field(i.type) !== i.value && (
+                    <Button type="button" size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => setV({ ...v, [i.type]: i.value })}>
+                      Use as main
+                    </Button>
+                  )}
+                </div>
+              ))}
+              {extras.some((i) => i.label === FROM_A_FORM) && (
+                <p className="text-xs text-muted-foreground">Added by a form. Anyone who knows this person&apos;s details can send one, so check before using it: messages from it don&apos;t land here.</p>
+              )}
+            </div>
+          )}
           {may("city") !== "hidden" && <LabeledInput id="e-city" label="City" value={v.city} onChange={set("city")} disabled={may("city") !== "edit"} />}
           <div className="space-y-1.5">
             <label htmlFor="e-source" className="text-sm font-medium">

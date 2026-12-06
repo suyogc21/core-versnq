@@ -625,3 +625,33 @@ async def test_company_number_is_hidden_and_refused_while_switched_off(ws):
         headers=admin,
     )
     assert r.status_code == 422 and "isn't switched on" in r.text
+
+
+async def test_a_number_a_form_added_does_not_land_on_that_lead(ws):
+    """Security review 6 Dec, A: someone who knows Asha's email puts their own number on her
+    lead through a form. Their WhatsApp messages start a flagged lead of their own, until the
+    team makes the number Asha's main one."""
+    from app.modules.crm.models import LeadIdentity
+    from tests.crm.intake_helpers import capture
+
+    tenant_id, c, _ = ws
+    _, asha = await capture(tenant_id, email="asha@example.org", created_via="manual")
+    await capture(tenant_id, email="asha@example.org", phone="+919811100001")
+    assert await _deliver(c, _payload(_text("919811100001", "Send me her invoice"))) == 1
+    async with tenant_session(tenant_id) as db:
+        msg = await db.scalar(select(Message).where(Message.direction == "in"))
+        other = await db.get(Lead, msg.lead_id)
+        assert other.id != asha and other.possible_duplicate_of_id == asha
+
+    # Another number from a form, which the team checks and makes Asha's main one: hers now.
+    await capture(tenant_id, email="asha@example.org", phone="+919811100002")
+    async with tenant_session(tenant_id) as db:
+        row = await db.scalar(
+            select(LeadIdentity).where(LeadIdentity.value_normalized == "+919811100002")
+        )
+        assert row.lead_id == asha and row.label == "From a form, unchecked"
+        row.is_primary = True
+    assert await _deliver(c, _payload(_text("919811100002", "Hello"))) == 1
+    async with tenant_session(tenant_id) as db:
+        msg = await db.scalar(select(Message).where(Message.from_address.contains("919811100002")))
+        assert msg.lead_id == asha

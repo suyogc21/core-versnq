@@ -221,7 +221,7 @@ function ContactActions({
   onLog: (type: string) => void;
 }) {
   const wa =
-    lead.identities.find((i) => i.type === "phone" && i.is_whatsapp)
+    lead.identities.find((i) => i.type === "phone" && i.is_whatsapp && (i.is_primary || i.label !== "From a form, unchecked"))
       ?.value_normalized ?? lead.primary_phone;
   // The company's own calling account (C3): Twilio rings the rep's phone, then the lead, and the
   // call logs itself with its recording. Otherwise the phone's own dialer, logged by hand.
