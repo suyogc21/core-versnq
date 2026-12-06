@@ -7,7 +7,8 @@ if [ "$(id -u)" = "0" ]; then
   files="${FILES_DIR:-var/files}"
   mkdir -p "$files"
   find "$files" ! -user app -exec chown app:app {} +
-  exec setpriv --reuid=app --regid=app --init-groups "$0" "$@"
+  # HOME too: libraries look there (asyncpg checks ~/.postgresql), and /root is closed.
+  HOME=/app exec setpriv --reuid=app --regid=app --init-groups "$0" "$@"
 fi
 if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
   alembic upgrade head
