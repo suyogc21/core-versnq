@@ -2,3 +2,4 @@ node_modules
 .next
 test-results
 e2e
+e2e-live
