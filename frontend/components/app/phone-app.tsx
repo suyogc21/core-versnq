@@ -266,3 +266,96 @@ export function GetTheApp({ wrap = (n) => n }: { wrap?: (n: React.ReactNode) => 
     </div>,
   );
 }
+
+/** Which app is current, written at each app release (mobile/README.md, "Releasing").
+ * `minimum`: older apps can't be used until updated; leave it at 0.0.0 unless a release must not be skipped. */
+export const APP_VERSION_FILE = "/app/version.json";
+/** The first app that hands downloads to the phone's browser, so Update is one tap. */
+const ONE_TAP_FROM = "0.7.0";
+const LATER = "versync.app-update-later";
+
+/** "0.6.1" is older than "0.7.0". */
+export function olderThan(a: string, b: string): boolean {
+  const x = a.split(".").map(Number);
+  const y = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  }
+  return false;
+}
+
+/** Inside the Android app, when a newer app is out: a banner (or, below `minimum`, a screen that
+ * stays until they update). The new app installs over the old one: nothing to uninstall. */
+export function AppUpdate() {
+  const [found, setFound] = useState<{ latest: string; must: boolean; oneTap: boolean } | null>(null);
+  const [later, setLater] = useState(false);
+  useEffect(() => {
+    const mine = navigator.userAgent.match(/VersnqCoreApp\/(\d+(?:\.\d+)*)/)?.[1];
+    if (!mine) return;
+    fetch(APP_VERSION_FILE, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v: { latest?: string; minimum?: string } | null) => {
+        if (!v?.latest || !olderThan(mine, v.latest)) return;
+        setFound({ latest: v.latest, must: !!v.minimum && olderThan(mine, v.minimum), oneTap: !olderThan(mine, ONE_TAP_FROM) });
+        setLater(sessionStorage.getItem(LATER) === v.latest);
+      })
+      .catch(() => {});
+  }, []);
+  if (!found || (later && !found.must)) return null;
+
+  const address = `${window.location.origin}${APP_DOWNLOAD}`;
+  const how = found.oneTap ? (
+    <a className="inline-flex rounded-md bg-primary px-3 py-2 font-medium text-primary-foreground" href={APP_DOWNLOAD}>
+      Update
+    </a>
+  ) : (
+    <div className="space-y-2">
+      <p className="text-muted-foreground">
+        Open Chrome, paste this address, then tap the downloaded file and choose Update. You stay signed in and nothing is lost.
+      </p>
+      <div className="flex items-center gap-2">
+        <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1.5 text-xs">{address}</code>
+        <Button
+          size="sm"
+          onClick={() =>
+            navigator.clipboard?.writeText(address).then(
+              () => toast.success("Address copied"),
+              () => toast.error("Couldn't copy: type the address instead"),
+            )
+          }
+        >
+          Copy
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (found.must) {
+    return (
+      <div role="alertdialog" aria-label="Update the app" className="fixed inset-0 z-[60] grid place-items-center bg-background p-6">
+        <div className="w-full max-w-sm space-y-3 text-sm">
+          <h2 className="text-lg font-semibold">Update the Versync app</h2>
+          <p className="text-muted-foreground">This version of the app has stopped working. Version {found.latest} is ready.</p>
+          {how}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="space-y-2 border-b bg-primary/5 px-4 py-3 text-sm">
+      <div className="flex items-center gap-3">
+        <p className="flex-1 font-medium">A new version of the Versync app is ready ({found.latest}).</p>
+        <button
+          className="text-muted-foreground hover:text-foreground"
+          onClick={() => {
+            sessionStorage.setItem(LATER, found.latest);
+            setLater(true);
+          }}
+        >
+          Later
+        </button>
+      </div>
+      {how}
+    </div>
+  );
+}

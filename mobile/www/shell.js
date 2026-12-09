@@ -11,7 +11,7 @@
       var slug = raw.replace(/^https?:\/\//, "").split("/")[0].replace(/\.core\.versnq\.in$/, "");
       var err = document.getElementById("err");
       if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug)) { err.textContent = "Type just the first part, like acme."; return; }
-      if (!Shell) { err.textContent = "Open this inside the Versnq Core app."; return; }
+      if (!Shell) { err.textContent = "Open this inside the Versync Core app."; return; }
       err.textContent = "";
       Shell.setCompany({ slug: slug }).catch(function (x) { err.textContent = (x && x.message) || "Couldn't open that company."; });
     });

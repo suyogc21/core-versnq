@@ -47,11 +47,26 @@ public class MainActivity extends BridgeActivity {
                 .create();
         }
         super.onCreate(savedInstanceState);
+        handDownloadsToBrowser();
         openFrom(getIntent());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 back();
+            }
+        });
+    }
+
+    /** A web view can't download files, so Core's "Update the app" link (the .apk) opens in the
+     * phone's browser, which downloads it; tapping the download then shows Android's Update. */
+    private void handDownloadsToBrowser() {
+        if (getBridge() == null) return;
+        getBridge().getWebView().setDownloadListener((url, userAgent, disposition, mimeType, length) -> {
+            if (url == null || !url.startsWith("https://")) return;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (android.content.ActivityNotFoundException e) {
+                // no browser on the phone: nothing to open
             }
         });
     }

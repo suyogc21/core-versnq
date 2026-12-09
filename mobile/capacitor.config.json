@@ -1,6 +1,6 @@
 {
   "appId": "in.versnq.core",
-  "appName": "Versnq Core",
+  "appName": "Versync Core",
   "webDir": "www",
   "android": {
     "allowMixedContent": false,
