@@ -69,7 +69,7 @@ fe-check: ## Typecheck, lint and verify the API client is up to date (both apps)
 	@echo "frontend checks passed"
 
 extension: ## Build the WhatsApp Chrome extension into extension/dist (load it in chrome://extensions)
-	cd extension && ../frontend/node_modules/.bin/tsc -p . && cp manifest.json src/panel.html dist/
+	cd extension && ../frontend/node_modules/.bin/tsc -p . && cp manifest.json src/panel.html dist/ && cp -R icons dist/
 
 .PHONY: extension
 

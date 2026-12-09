@@ -56,8 +56,8 @@ function connectView(): HTMLElement {
   return h(
     "div",
     { class: "card" },
-    h("h2", {}, "Connect to Versnq Core"),
-    h("p", { class: "muted" }, "In Versnq Core open My account → WhatsApp extension → Connect the extension, then enter the code here."),
+    h("h2", {}, "Connect to Versync Core"),
+    h("p", { class: "muted" }, "In Versync Core open My account → WhatsApp extension → Connect the extension, then enter the code here."),
     h("label", {}, "Workspace address", base),
     h("label", {}, "Code", code),
     h(
@@ -105,7 +105,7 @@ function leadView(s: PanelState, lead: LeadCard): HTMLElement {
       lead.balance_due.length ? h("dd", {}, money(lead.balance_due)) : null,
     ),
     h("div", { class: "muted" }, s.logged ? `${s.logged} message${s.logged === 1 ? "" : "s"} saved to Core from this chat` : "Chat messages are saved to Core automatically."),
-    h("div", { class: "row" }, h("a", { href: lead.url, target: "_blank", rel: "noopener" }, "Open in Versnq"), h("button", { disabled: busy, onclick: () => act(() => ask({ type: "sync" })) }, "Sync this chat")),
+    h("div", { class: "row" }, h("a", { href: lead.url, target: "_blank", rel: "noopener" }, "Open in Versync"), h("button", { disabled: busy, onclick: () => act(() => ask({ type: "sync" })) }, "Sync this chat")),
     noteBox,
     h("button", { disabled: busy, onclick: () => note.trim() && act(() => ask({ type: "note", body: note.trim() }), () => (note = "")) }, "Add note"),
     h("label", {}, "Next follow-up", when),
@@ -127,7 +127,7 @@ function unknownView(s: PanelState): HTMLElement {
     "div",
     { class: "card" },
     h("h2", {}, "Not a lead yet"),
-    h("p", { class: "muted" }, s.phone ? `${s.phone} isn't in Versnq Core (or isn't yours to see).` : "WhatsApp Web doesn't show this chat's number."),
+    h("p", { class: "muted" }, s.phone ? `${s.phone} isn't in Versync Core (or isn't yours to see).` : "WhatsApp Web doesn't show this chat's number."),
     h("label", {}, "Name", name),
     h("button", { class: "primary", disabled: busy || !name.value, onclick: () => act(() => ask({ type: "create", name: name.value.trim() })) }, "Create lead"),
     h("p", { class: "muted" }, "Or link this chat to an existing lead:"),
@@ -146,7 +146,7 @@ function repliesView(): HTMLElement {
         box.replaceChildren(
           ...(list.length
             ? list.map((r) => h("button", { title: r.body, onclick: () => act(() => ask({ type: "insert", text: r.body })) }, r.name))
-            : [h("span", { class: "muted" }, "No saved replies yet. Add them in Versnq Core's inbox.")]),
+            : [h("span", { class: "muted" }, "No saved replies yet. Add them in Versync Core's inbox.")]),
         );
       },
     },

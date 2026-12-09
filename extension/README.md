@@ -1,7 +1,7 @@
-# Versnq Core for WhatsApp (Chrome extension)
+# Versync Core for WhatsApp (Chrome extension)
 
 Step 10a, Decision log #41. Each rep keeps using their own WhatsApp. In WhatsApp Web, a side
-panel shows the Versnq Core lead for the open chat, and chats with known leads are saved on the
+panel shows the Versync Core lead for the open chat, and chats with known leads are saved on the
 lead's timeline and in the shared inbox. **It never sends anything by itself**: saved replies are
 put into WhatsApp's message box and the rep presses Send. Group chats are never read. Messages of
 people who are not leads never leave the computer.
@@ -13,7 +13,7 @@ make extension            # compiles src/ into extension/dist (uses the frontend
 ```
 
 Chrome → `chrome://extensions` → turn on Developer mode → **Load unpacked** → choose
-`extension/dist`. Open WhatsApp Web, click the Versnq icon to open the panel. In Versnq Core:
+`extension/dist`. Open WhatsApp Web, click the Versync icon to open the panel. In Versync Core:
 My account → WhatsApp extension → **Connect the extension**, then type the workspace address
 and the code into the panel. Chrome asks once to allow that workspace address.
 

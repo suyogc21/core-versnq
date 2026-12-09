@@ -47,7 +47,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
   if (res.status === 401) {
     await chrome.storage.local.remove(["token"]);
     state.connected = false;
-    throw new ApiError(401, "Disconnected from Versnq. Connect again with a new code.");
+    throw new ApiError(401, "Disconnected from Versync. Connect again with a new code.");
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, (data && (data.detail?.message || data.detail)) || `Error ${res.status}`);
