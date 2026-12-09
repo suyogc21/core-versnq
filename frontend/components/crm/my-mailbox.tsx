@@ -21,7 +21,7 @@ const STATUS: Record<string, [string, "secondary" | "destructive" | "outline"]> 
   error: ["Needs attention", "destructive"],
 };
 
-/** One-click Gmail: Google's own sign-in page instead of an app password (hidden until Versnq's
+/** One-click Gmail: Google's own sign-in page instead of an app password (hidden until Versync's
  * Google project exists, and once Google's pilot cap is reached). */
 function ConnectGmail({ label = "Connect Gmail" }: { label?: string }) {
   const option = useQuery({ queryKey: ["mailbox", "google"], queryFn: async () => unwrap(await api.GET("/api/v1/me/mailbox/google")) });

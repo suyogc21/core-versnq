@@ -1,4 +1,4 @@
-"""One-step tenant provisioning and tenant management by Versnq staff."""
+"""One-step tenant provisioning and tenant management by Versync staff."""
 
 import uuid
 from datetime import UTC, datetime
@@ -68,10 +68,10 @@ def invite_email(tenant: Tenant, owner_name: str, owner_email: str, plain_token:
     link = f"https://{tenant.slug}.{get_settings().base_domain}/invite?token={plain_token}"
     return Email(
         to=owner_email,
-        subject=f"You're invited to {tenant.name} on Versnq Core",
+        subject=f"You're invited to {tenant.name} on Versync Core",
         body=(
             f"Hi {owner_name},\n\n"
-            f"You have been invited to {tenant.name} on Versnq Core.\n"
+            f"You have been invited to {tenant.name} on Versync Core.\n"
             f"Set your password here (valid for {INVITE_HOURS} hours):\n"
             f"{link}\n"
         ),
@@ -221,7 +221,7 @@ class NotAnOwnerWithApp(Exception):
 async def reset_owner_two_factor(
     db: AsyncSession, tenant: Tenant, email: str, staff_id: uuid.UUID, ip: str | None
 ) -> User:
-    """Lost phone (go-live G-4): Versnq staff remove a company Owner's authenticator app and
+    """Lost phone (go-live G-4): Versync staff remove a company Owner's authenticator app and
     backup codes and sign them out everywhere. Audited in the staff audit log."""
     from sqlalchemy import func
 

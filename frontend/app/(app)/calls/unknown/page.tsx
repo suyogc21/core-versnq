@@ -35,7 +35,7 @@ export default function UnknownCallsPage() {
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto w-full max-w-2xl space-y-3 p-4 sm:p-6">
           {!phone ? (
-            <p className="text-sm text-muted-foreground">This list is on your phone: open it in the Versnq app.</p>
+            <p className="text-sm text-muted-foreground">This list is on your phone: open it in the Versync app.</p>
           ) : calls === null ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : calls.length === 0 ? (

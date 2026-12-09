@@ -270,7 +270,7 @@ function NumberSettings() {
             <div className={cn("h-full rounded-full", pct >= 80 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${Math.max(pct, 1)}%` }} />
           </div>
           <p className="text-xs text-muted-foreground">
-            {pct >= 80 ? "You are close to your limit. Contact Versnq to add more storage." : "Photos are shrunk before upload, so they take little space."}
+            {pct >= 80 ? "You are close to your limit. Contact Versync to add more storage." : "Photos are shrunk before upload, so they take little space."}
           </p>
         </section>
       )}

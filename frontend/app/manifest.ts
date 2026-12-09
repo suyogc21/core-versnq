@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** The installable app (step C2): "Add to home screen" on Android and iPhone. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Versnq Core",
-    short_name: "Versnq",
+    name: "Versync Core",
+    short_name: "Versync",
     description: "Leads, calls, follow-ups and customers in one place",
     start_url: "/",
     scope: "/",

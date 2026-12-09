@@ -96,7 +96,7 @@ async def alert_failed_sign_ins(
     to = {user.email, *admin_emails.all()}
     body = (
         f"There were {FAILED_ALERT_AT} failed sign-in attempts to {user.email} at "
-        f"{workspace_name} on Versnq Core in the last 15 minutes, from the address {ip}.\n\n"
+        f"{workspace_name} on Versync Core in the last 15 minutes, from the address {ip}.\n\n"
         "Sign-in to that account is paused for 15 minutes. If this wasn't you or your "
         "colleague, change the password and turn on two-factor authentication. Admins can see "
         "every sign-in under Settings → Security.\n"
@@ -182,7 +182,7 @@ async def build_export(tenant_id: uuid.UUID, export_id: uuid.UUID) -> None:
                 z.write(storage.full_path(rel_file), f"files/{rel_file.split('/', 1)[1]}")
             z.writestr(
                 "README.txt",
-                "Everything your company keeps in Versnq Core.\n\n"
+                "Everything your company keeps in Versync Core.\n\n"
                 "data/: one file per kind of record, one JSON object per line.\n"
                 "files/: uploaded files, call recordings and documents.\n"
                 "Passwords, sign-in tokens and connected-account keys are never included.\n",

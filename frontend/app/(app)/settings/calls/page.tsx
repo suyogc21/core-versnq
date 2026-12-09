@@ -24,7 +24,7 @@ export default function CallSettingsPage() {
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto w-full max-w-2xl p-4 sm:p-6">
           <p className="mb-4 text-sm text-muted-foreground">
-            Calls from the Versnq phone app (your reps&apos; own SIMs) and your own calling account appear on the lead&apos;s timeline by themselves.
+            Calls from the Versync phone app (your reps&apos; own SIMs) and your own calling account appear on the lead&apos;s timeline by themselves.
             Calls with numbers that aren&apos;t a lead&apos;s are not kept, so personal calls stay out of the CRM.
           </p>
           {current.data ? <Form initial={current.data} /> : <p className="text-sm text-muted-foreground">Loading…</p>}

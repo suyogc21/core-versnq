@@ -1,5 +1,5 @@
 """One-click Gmail (docs/plans/mailbox-oauth-plan.md): a rep connects their Gmail / Google
-Workspace mailbox by approving Versnq on Google's own page instead of typing an app password.
+Workspace mailbox by approving Versync on Google's own page instead of typing an app password.
 
 Google returns to one fixed address (https://connect.<BASE_DOMAIN>/api/v1/mailbox/oauth/callback);
 a short-lived, encrypted, single-use "state" says which company and person it is for. Core keeps
@@ -176,7 +176,7 @@ async def exchange(code: str) -> dict:
         tokens = r.json()
         if "https://mail.google.com/" not in (tokens.get("scope") or ""):
             raise Invalid(
-                "Tick the box that lets Versnq read, send and manage your email, then try again.",
+                "Tick the box that lets Versync read, send and manage your email, then try again.",
                 code="gmail_scope_missing",
             )
         if not tokens.get("refresh_token"):
@@ -225,7 +225,7 @@ async def access_token(mb_id: uuid.UUID, refresh: str) -> str:
     if r.status_code != 200:
         _tokens.pop(mb_id, None)
         raise Invalid(
-            "Google stopped Versnq's access to this mailbox. Connect Gmail again.",
+            "Google stopped Versync's access to this mailbox. Connect Gmail again.",
             code="mailbox_auth_failed",
         )
     data = r.json()

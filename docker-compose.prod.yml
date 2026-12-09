@@ -32,7 +32,7 @@ x-backend-env: &backend-env
   SYSTEM_SMTP_USERNAME: ${SYSTEM_SMTP_USERNAME:-}
   SYSTEM_SMTP_PASSWORD: ${SYSTEM_SMTP_PASSWORD:-}
   SYSTEM_EMAIL_FROM: ${SYSTEM_EMAIL_FROM:-}
-  SYSTEM_EMAIL_FROM_NAME: ${SYSTEM_EMAIL_FROM_NAME:-Versnq}
+  SYSTEM_EMAIL_FROM_NAME: ${SYSTEM_EMAIL_FROM_NAME:-Versync}
   ALERT_EMAIL: ${ALERT_EMAIL:-} # unexpected errors are emailed here (go-live G-2)
   ACE_CONSOLE_URL: ${ACE_CONSOLE_URL:-} # ACE's console (C13); empty: no "Open ACE"
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-} # phone notifications (C2); empty: off

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
 
-/** What the Versnq Android app's phone part reports (mobile/…/PhonePlugin.java). */
+/** What the Versync Android app's phone part reports (mobile/…/PhonePlugin.java). */
 type PhoneStatus = {
   installId: string;
   device: string;
@@ -39,7 +39,7 @@ type VersnqPhone = {
 /** A call with a number Core doesn't know, kept only on the phone until the rep decides. */
 export type UnknownCall = { id: string; number: string; direction: "in" | "out"; status: string; date: number; seconds: number };
 
-/** The phone part, present only when Core is open inside the Versnq Android app. */
+/** The phone part, present only when Core is open inside the Versync Android app. */
 export function phoneApp(): VersnqPhone | null {
   if (typeof window === "undefined") return null;
   const plugins = (window as unknown as { Capacitor?: { Plugins?: { VersnqPhone?: VersnqPhone } } }).Capacitor?.Plugins;
@@ -217,7 +217,7 @@ export function PhonesWithTheApp() {
     <div className="surface mt-6 space-y-3 p-4 text-sm">
       <div>
         <h2 className="font-semibold">Phones with the app</h2>
-        <p className="text-muted-foreground">Reps turn on call tracking in the Versnq app under My account.</p>
+        <p className="text-muted-foreground">Reps turn on call tracking in the Versync app under My account.</p>
       </div>
       {rows === null ? (
         <p className="text-muted-foreground">Loading…</p>

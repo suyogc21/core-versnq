@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     system_smtp_username: str | None = None
     system_smtp_password: str | None = None
     system_email_from: str | None = None
-    system_email_from_name: str = "Versnq"
+    system_email_from_name: str = "Versync"
     alert_email: str | None = None  # go-live G-2: unexpected errors are emailed here
     # C13: ACE's console address (one for every company); empty: no "Open ACE" anywhere
     ace_console_url: str | None = None
@@ -54,12 +54,12 @@ class Settings(BaseSettings):
     # Calling with the company's own Twilio (C3): "test" never reaches Twilio (dev, tests)
     twilio_mode: Literal["test", "live"] = "test"
     # Call recordings are removed this many days after the call (Suyog, Nov 18: decided by
-    # Versnq for every company, not a company setting); the call itself stays
+    # Versync for every company, not a company setting); the call itself stays
     recording_keep_days: int = 30
     # SMS (batch 5d): "test" never reaches MSG91 or Twilio (dev, tests); live on the server
     sms_mode: Literal["test", "live"] = "test"
     # Lead ads (batch 5d): "test" never calls Meta's Graph API; META_LEADS_APP_SECRET is
-    # Versnq's own Meta app secret, used to check Meta's webhook signature when a company
+    # Versync's own Meta app secret, used to check Meta's webhook signature when a company
     # hasn't entered its own app's secret.
     lead_ads_mode: Literal["test", "live"] = "test"
     meta_leads_app_secret: str | None = None

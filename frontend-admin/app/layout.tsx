@@ -8,8 +8,8 @@ const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Versnq Staff Console",
-  description: "Internal console for Versnq staff",
+  title: "Versync Staff Console",
+  description: "Internal console for Versync staff",
   robots: { index: false, follow: false },
 };
 

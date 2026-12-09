@@ -49,7 +49,7 @@ export function SignInTable({ rows, showPerson }: { rows: components["schemas"][
 export function device(ua: string | null | undefined): string {
   if (!ua) return "";
   const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iPhone" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
-  const app = /VersnqCoreApp/.test(ua) ? "Versnq app" : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
+  const app = /VersnqCoreApp/.test(ua) ? "Versync app" : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
   return [app, os].filter(Boolean).join(" on ");
 }
 

@@ -11,9 +11,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Versnq Core",
+  title: "Versync Core",
   description: "Leads, follow-ups and customers in one place",
-  appleWebApp: { capable: true, title: "Versnq", statusBarStyle: "default" }, // installable (C2)
+  appleWebApp: { capable: true, title: "Versync", statusBarStyle: "default" }, // installable (C2)
   icons: { apple: "/apple-icon.png" },
 };
 

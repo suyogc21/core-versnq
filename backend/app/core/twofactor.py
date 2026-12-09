@@ -9,7 +9,7 @@ from cryptography.fernet import Fernet
 from app.core.config import get_settings
 from app.core.ratelimit import get_redis
 
-ISSUER = "Versnq Core"
+ISSUER = "Versync Core"
 _CODE = re.compile(r"^\d{6}$")
 
 

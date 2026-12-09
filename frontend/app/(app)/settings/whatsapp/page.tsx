@@ -50,7 +50,7 @@ export default function WhatsAppSettingsPage() {
       <>
         <PageHeader back={{ href: "/settings", label: "Settings" }} title="WhatsApp" />
         <p className="mx-auto max-w-3xl p-8 text-muted-foreground" data-wa-off>
-          The company WhatsApp number isn&apos;t switched on for your company yet. Your team can already save chats from their own WhatsApp with the Versnq extension.
+          The company WhatsApp number isn&apos;t switched on for your company yet. Your team can already save chats from their own WhatsApp with the Versync extension.
         </p>
       </>
     );
@@ -73,7 +73,7 @@ function WhatsAppSettings() {
       <div className="mx-auto w-full max-w-3xl p-4 sm:p-8">
         <p className="mb-4 text-muted-foreground">
           The company&apos;s official WhatsApp number, through Meta&apos;s own API: sequences, payment reminders and automatic replies go from here. Your
-          salespeople keep chatting from their own WhatsApp with the Versnq extension.
+          salespeople keep chatting from their own WhatsApp with the Versync extension.
         </p>
         {account.data?.test_mode && (
           <p className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs" data-wa-test-mode>

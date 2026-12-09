@@ -33,7 +33,10 @@ export function AuthCard({
             {slug.charAt(0).toUpperCase() || "V"}
           </div>
           <span className="font-medium text-foreground">{slug}</span>
-          <span>· Versnq Core</span>
+          <span>·</span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG */}
+          <img src="/icon.svg" alt="" className="size-5" />
+          <span>Versync Core</span>
         </div>
         <Card className="shadow-float [--card-spacing:--spacing(6)]">
           <CardHeader>

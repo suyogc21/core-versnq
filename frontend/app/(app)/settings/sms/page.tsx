@@ -63,7 +63,7 @@ function ProviderForm({ account }: { account: Account }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="sms-sender">{v.provider === "msg91" ? "DLT sender id (6 letters)" : "Your Twilio number"}</Label>
-        <Input id="sms-sender" placeholder={v.provider === "msg91" ? "VERSNQ" : "+14155550100"} value={v.sender} onChange={(e) => setV({ ...v, sender: e.target.value })} />
+        <Input id="sms-sender" placeholder={v.provider === "msg91" ? "VRSYNC" : "+14155550100"} value={v.sender} onChange={(e) => setV({ ...v, sender: e.target.value })} />
       </div>
       {v.provider === "twilio" && (
         <div className="space-y-1">

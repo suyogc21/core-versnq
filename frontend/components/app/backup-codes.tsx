@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 /** The 10 one-time backup codes, shown once (go-live G-4): copy, download, then confirm. */
 export function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => void | Promise<void> }) {
   const [saved, setSaved] = useState(false);
-  const text = `Versnq backup codes (each works once, in place of the app's code)\n\n${codes.join("\n")}\n`;
+  const text = `Versync backup codes (each works once, in place of the app's code)\n\n${codes.join("\n")}\n`;
   return (
     <div className="space-y-3" data-testid="backup-codes">
       <p className="text-sm">
@@ -43,7 +43,7 @@ export function BackupCodes({ codes, onDone }: { codes: string[]; onDone: () => 
           onClick={() => {
             const a = document.createElement("a");
             a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-            a.download = "versnq-backup-codes.txt";
+            a.download = "versync-backup-codes.txt";
             a.click();
             URL.revokeObjectURL(a.href);
           }}

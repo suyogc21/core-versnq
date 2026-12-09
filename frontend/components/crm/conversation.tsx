@@ -357,7 +357,7 @@ function Composer({ c }: { c: LeadConversation }) {
     <div className={cn("space-y-2 border-t p-3", mode === "note" && "bg-amber-500/5")}>
       {wa && (
         <p className="text-xs text-muted-foreground" data-wa-hint>
-          Answer on WhatsApp; it is logged here automatically by the Versnq extension.{" "}
+          Answer on WhatsApp; it is logged here automatically by the Versync extension.{" "}
           {waLink(c.lead.phone) && (
             <a href={waLink(c.lead.phone)!} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline">
               Open in WhatsApp

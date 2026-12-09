@@ -50,7 +50,7 @@ export default function CallsPage() {
         <div className="surface divide-y text-sm">
           {calls.isLoading && <p className="p-4 text-muted-foreground">Loading…</p>}
           {calls.data?.length === 0 && (
-            <p className="p-4 text-muted-foreground">No calls yet. Calls from the Versnq phone app and your calling account appear here by themselves.</p>
+            <p className="p-4 text-muted-foreground">No calls yet. Calls from the Versync phone app and your calling account appear here by themselves.</p>
           )}
           {(calls.data ?? []).map((c) => (
             <div key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">

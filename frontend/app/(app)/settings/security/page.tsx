@@ -177,7 +177,7 @@ function Export() {
     if (!r.data) return toast.error("This export isn't ready or has expired");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(r.data as Blob);
-    a.download = "versnq-core-export.zip";
+    a.download = "versync-core-export.zip";
     a.click();
   }
   return (

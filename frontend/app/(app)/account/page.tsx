@@ -23,7 +23,7 @@ import { NativeSelect } from "@/components/app/native-select";
 import { useAuth } from "@/lib/auth";
 import { deviceLang, LANGUAGES, type Lang, useT } from "@/lib/i18n";
 
-/** Only inside the Versnq Android app. */
+/** Only inside the Versync Android app. */
 function PhoneAppSection() {
   const [inApp] = useState(
     () =>

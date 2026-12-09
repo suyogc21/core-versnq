@@ -66,8 +66,8 @@ async def _send_invite(mailer: Mailer, ws: Workspace, user: User, plain: str) ->
         await mailer.send(
             Email(
                 to=user.email,
-                subject=f"You're invited to {ws.name} on Versnq Core",
-                body=f"Hi {user.name},\n\nYou have been invited to {ws.name} on Versnq Core.\n"
+                subject=f"You're invited to {ws.name} on Versync Core",
+                body=f"Hi {user.name},\n\nYou have been invited to {ws.name} on Versync Core.\n"
                 f"Set your password here (valid for 72 hours):\n{link}\n",
             )
         )

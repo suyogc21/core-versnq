@@ -19,7 +19,7 @@ export function AuthCard({ title, description, children }: { title: string; desc
     <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <div className="w-full max-w-sm space-y-4">
         <div className="text-center font-medium">
-          Versnq <span className="text-muted-foreground">· Staff console</span>
+          Versync <span className="text-muted-foreground">· Staff console</span>
         </div>
         <Card>
           <CardHeader>

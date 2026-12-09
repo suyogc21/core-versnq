@@ -36,7 +36,7 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
     <div className="min-h-screen">
       <header className="flex min-h-12 flex-wrap items-center gap-x-6 gap-y-2 border-b px-4 py-2 sm:px-6">
         <span className="font-semibold">
-          Versnq <span className="font-normal text-muted-foreground">staff</span>
+          Versync <span className="font-normal text-muted-foreground">staff</span>
         </span>
         <nav className="flex gap-1">
           {NAV.map((n) => {

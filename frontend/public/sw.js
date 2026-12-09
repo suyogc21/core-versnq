@@ -1,6 +1,6 @@
-// Versnq Core service worker (step C2): makes the app installable and shows a friendly page
+// Versync Core service worker (step C2): makes the app installable and shows a friendly page
 // when there is no connection. It never stores company data: API calls are never cached.
-const CACHE = "versnq-shell-v1";
+const CACHE = "versnq-shell-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -28,10 +28,10 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: event.data ? event.data.text() : "Versnq" };
+    data = { title: event.data ? event.data.text() : "Versync" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Versnq", {
+    self.registration.showNotification(data.title || "Versync", {
       icon: "/icon-192.png",
       badge: "/icon-192.png",
       tag: data.tag,

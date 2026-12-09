@@ -170,7 +170,7 @@ async def test_hourly_cap_then_one_summary_and_errors_never_stop_the_rest(ws, mo
     for i in range(TA.PER_HOUR + 3):
         await _alert(tenant_id, [rep_id], title=f"Alert {i}")
     assert await _run(tenant_id) == TA.PER_HOUR + 1
-    assert _texts()[-1][0] == "More alerts are waiting for you in Versnq"
+    assert _texts()[-1][0] == "More alerts are waiting for you in Versync"
     async with tenant_session(tenant_id) as db:
         statuses = (await db.scalars(select(Notification.whatsapp_status))).all()
     assert statuses.count("sent") == TA.PER_HOUR

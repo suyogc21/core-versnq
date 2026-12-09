@@ -79,7 +79,7 @@ def _operation_id(route: APIRoute) -> str:
     return f"{route.tags[0]}-{route.name}" if route.tags else route.name
 
 
-app = FastAPI(title="Versnq Core API", version="0.1.0", generate_unique_id_function=_operation_id)
+app = FastAPI(title="Versync Core API", version="0.1.0", generate_unique_id_function=_operation_id)
 errors.install(app)
 integration_logs.install(app)
 app.include_router(health_router)

@@ -51,7 +51,7 @@ export default function MoneySettingsPage() {
       <PageHeader back={{ href: "/settings", label: "Settings" }} title="Money" />
       <div className="mx-auto w-full max-w-3xl p-4 sm:p-8">
         {!on ? (
-          <p className="text-muted-foreground">Money is switched off for your company. Ask Versnq support to switch it on.</p>
+          <p className="text-muted-foreground">Money is switched off for your company. Ask Versync support to switch it on.</p>
         ) : (
           <>
             <p className="mb-4 text-muted-foreground">Who bills, the taxes you charge, how customers pay online, and the mailbox invoices are emailed from.</p>

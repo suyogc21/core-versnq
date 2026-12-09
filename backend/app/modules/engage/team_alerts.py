@@ -192,7 +192,7 @@ async def send_pending(db: AsyncSession) -> int:
             if summary_hour[user.id]:
                 _mark(n, "capped", now)
                 continue
-            text, status = "More alerts are waiting for you in Versnq", "summary"
+            text, status = "More alerts are waiting for you in Versync", "summary"
             summary_hour[user.id] = True
         link = f"{base}/leads/{n.lead_id}" if n.lead_id else base
         values = {"alert.text": text, "alert.link": link}

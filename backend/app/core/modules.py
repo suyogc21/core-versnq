@@ -30,8 +30,8 @@ MODULES: dict[str, Module] = {
     "api": Module("Public API and webhooks", core=False, default=True),
     "money": Module("Invoices and payments", core=False, default=False),
     "key_accounts": Module("Key accounts add-on", core=False, default=False),
-    "ace": Module("Versnq ACE add-on", core=False, default=False),
-    # Off until 100% live for the company (Decision log #44, H1). Versnq staff switch them on.
+    "ace": Module("Versync ACE add-on", core=False, default=False),
+    # Off until 100% live for the company (Decision log #44, H1). Versync staff switch them on.
     "whatsapp_number": Module("Company WhatsApp number (official API)", core=False, default=False),
     "copy_in": Module("Copy-in email addresses", core=False, default=False),
     "outreach": Module("Outreach campaigns (cold email)", core=False, default=False),

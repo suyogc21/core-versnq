@@ -87,7 +87,7 @@ export function TeamAlertsTab() {
           <Input id="quiet-to" type="time" value={s.quiet_to} onChange={(e) => set({ quiet_to: e.target.value })} />
         </div>
         <p className="text-[11px] text-muted-foreground sm:col-span-2">
-          In quiet hours alerts stay in Versnq and on phone notifications, not WhatsApp. Each person gets at most 20 WhatsApp alerts an hour, then one &quot;more are
+          In quiet hours alerts stay in Versync and on phone notifications, not WhatsApp. Each person gets at most 20 WhatsApp alerts an hour, then one &quot;more are
           waiting&quot; message. Each person can switch theirs off in My account.
         </p>
       </div>

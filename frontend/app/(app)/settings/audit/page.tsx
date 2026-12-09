@@ -50,7 +50,7 @@ export default function AuditPage() {
   });
   const names = new Map((users.data ?? []).map((u) => [u.id, u.name]));
   const actor = (type: string, id: string | null) =>
-    type === "staff" ? "Versnq staff" : type === "system" ? "System" : type === "api" ? "API" : (id && names.get(id)) || "A user";
+    type === "staff" ? "Versync staff" : type === "system" ? "System" : type === "api" ? "API" : (id && names.get(id)) || "A user";
   const rows = log.data?.pages.flat() ?? [];
 
   return (

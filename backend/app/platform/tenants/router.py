@@ -181,7 +181,7 @@ async def reset_owner_two_factor(
         Email(
             to=owner.email,
             subject=f"Your authenticator app was reset for {tenant.name}",
-            body=f"Hi {owner.name},\n\nVersnq support removed the authenticator app from your "
+            body=f"Hi {owner.name},\n\nVersync support removed the authenticator app from your "
             "account, as you asked. Sign in with your password and the code we email you; you "
             "can set the app up again in My account.\n\nIf you didn't ask for this, reply to "
             "this email.\n",

@@ -23,7 +23,7 @@ const MODULES: Record<string, string> = {
   inbox: "Unified inbox",
   api: "Public API and webhooks",
   money: "Invoices and payments (parked)",
-  ace: "Versnq ACE add-on",
+  ace: "Versync ACE add-on",
   key_accounts: "Key accounts add-on",
   whatsapp_number: "Company WhatsApp number (turn on once live with Meta)",
   copy_in: "Copy-in email addresses (turn on once inbound mail is live)",

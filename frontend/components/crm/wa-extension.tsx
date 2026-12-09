@@ -51,7 +51,7 @@ function Row({ e, showUser, onRevoke }: { e: Ext; showUser?: boolean; onRevoke: 
   );
 }
 
-/** My account: connect the Versnq WhatsApp extension with a one-time code (step 10a). */
+/** My account: connect the Versync WhatsApp extension with a one-time code (step 10a). */
 export function MyWhatsAppExtension() {
   const list = useQuery({ queryKey: ["extensions", "me"], queryFn: async () => unwrap(await api.GET("/api/v1/me/extensions")) });
   const revoke = useRevoke();
@@ -69,7 +69,7 @@ export function MyWhatsAppExtension() {
       <div>
         <h2 className="font-semibold">WhatsApp extension</h2>
         <p className="text-muted-foreground">
-          Keep chatting from your own WhatsApp. With the Versnq extension in Chrome, WhatsApp Web shows the lead beside each chat, and your chats with leads are saved
+          Keep chatting from your own WhatsApp. With the Versync extension in Chrome, WhatsApp Web shows the lead beside each chat, and your chats with leads are saved
           on their timeline. It never sends anything by itself, and chats with people who aren&apos;t leads stay on your computer.
         </p>
       </div>
@@ -107,7 +107,7 @@ export function WhatsAppExtensionsAdmin() {
       <div>
         <h2 className="font-semibold">WhatsApp extension</h2>
         <p className="text-sm text-muted-foreground">
-          Who logs their WhatsApp chats with leads through the Versnq extension. If someone&apos;s last activity is old while they still chat, the extension may need an
+          Who logs their WhatsApp chats with leads through the Versync extension. If someone&apos;s last activity is old while they still chat, the extension may need an
           update after a WhatsApp change.
         </p>
       </div>
