@@ -1,15 +1,23 @@
-"""Platform admin commands. Usage: make create-staff"""
+"""Platform admin commands.
+
+make create-staff
+python -m app.platform.cli reset-staff-password <email>   (on the server: docker compose exec)
+"""
 
 import argparse
 import asyncio
 import getpass
+import secrets
 import sys
 
 from email_validator import EmailNotValidError, validate_email
+from sqlalchemy import func, select
 
 from app.core.security import hash_password
 from app.core.tenancy import platform_session
+from app.platform import audit
 from app.platform.staff.models import PlatformStaff
+from app.platform.staff.service import revoke_all_sessions
 
 MIN_PASSWORD = 12
 
@@ -19,11 +27,54 @@ async def _create_staff(email: str, name: str, password: str) -> None:
         s.add(PlatformStaff(email=email, name=name, password_hash=hash_password(password)))
 
 
+async def reset_staff_password(email: str) -> str | None:
+    """A forgotten staff password (Dec 10): a random temporary password that must be changed at
+    the next sign-in; open sessions end. The authenticator app is left as it is. None = no such
+    staff account."""
+    async with platform_session() as s:
+        staff = await s.scalar(
+            select(PlatformStaff).where(func.lower(PlatformStaff.email) == email.strip().lower())
+        )
+        if staff is None:
+            return None
+        temporary = secrets.token_urlsafe(12)
+        staff.password_hash = hash_password(temporary)
+        staff.must_change_password = True
+        await revoke_all_sessions(s, staff.id)
+        await audit.record(
+            s,
+            staff_id=None,
+            action="staff.password_reset",
+            target_type="staff",
+            target_id=staff.id,
+            after={"by": "server command"},
+        )
+        return temporary
+
+
+async def _staff_emails() -> list[str]:
+    async with platform_session() as s:
+        return list(await s.scalars(select(PlatformStaff.email).order_by(PlatformStaff.email)))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="platform")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("create-staff", help="Create a Versnq staff account")
-    parser.parse_args()
+    sub.add_parser("create-staff", help="Create a Versync staff account")
+    reset = sub.add_parser("reset-staff-password", help="Give a staff account a temporary password")
+    reset.add_argument("email")
+    args = parser.parse_args()
+
+    if args.command == "reset-staff-password":
+        temporary = asyncio.run(reset_staff_password(args.email))
+        if temporary is None:
+            sys.exit(
+                "No staff account with that email. Staff accounts: "
+                + ", ".join(asyncio.run(_staff_emails()))
+            )
+        print(f"Temporary password for {args.email}: {temporary}")
+        print("It must be changed at the next sign-in. The authenticator app is unchanged.")
+        return
 
     try:
         email = validate_email(input("Email: ").strip(), check_deliverability=False).normalized
