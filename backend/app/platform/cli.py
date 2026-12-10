@@ -52,9 +52,16 @@ async def reset_staff_password(email: str) -> str | None:
         return temporary
 
 
-async def _staff_emails() -> list[str]:
-    async with platform_session() as s:
-        return list(await s.scalars(select(PlatformStaff.email).order_by(PlatformStaff.email)))
+async def _reset_command(email: str) -> str | None:
+    """One event loop for the whole command (the database pool belongs to it)."""
+    temporary = await reset_staff_password(email)
+    if temporary is None:
+        async with platform_session() as s:
+            emails = await s.scalars(select(PlatformStaff.email).order_by(PlatformStaff.email))
+            return "No staff account with that email. Staff accounts: " + ", ".join(emails)
+    print(f"Temporary password for {email}: {temporary}")
+    print("It must be changed at the next sign-in. The authenticator app is unchanged.")
+    return None
 
 
 def main() -> None:
@@ -66,15 +73,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "reset-staff-password":
-        temporary = asyncio.run(reset_staff_password(args.email))
-        if temporary is None:
-            sys.exit(
-                "No staff account with that email. Staff accounts: "
-                + ", ".join(asyncio.run(_staff_emails()))
-            )
-        print(f"Temporary password for {args.email}: {temporary}")
-        print("It must be changed at the next sign-in. The authenticator app is unchanged.")
-        return
+        sys.exit(asyncio.run(_reset_command(args.email)))
 
     try:
         email = validate_email(input("Email: ").strip(), check_deliverability=False).normalized

@@ -41,3 +41,21 @@ async def test_reset_gives_a_temporary_password_that_must_be_changed():
 
 async def test_unknown_email_changes_nothing():
     assert await reset_staff_password(f"ghost-{uuid.uuid4().hex}@versnq.in") is None
+
+
+def test_command_lists_staff_accounts_for_an_unknown_email(capsys):
+    import subprocess
+    import sys
+
+    r = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.platform.cli",
+            "reset-staff-password",
+            "nobody@invalid.example",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 1 and "No staff account with that email" in r.stderr
