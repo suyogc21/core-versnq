@@ -12,6 +12,7 @@ from app.core.deps import get_platform_db
 from app.core.mailer import Email, Mailer, get_mailer
 from app.core.modules import module_states, set_module
 from app.core.tenancy import set_tenant_context
+from app.modules.users.service import users_used
 from app.platform import audit
 from app.platform.models import Tenant
 from app.platform.packs import available_packs, load_pack
@@ -228,3 +229,43 @@ async def put_modules(
         ip=_ip(request),
     )
     return after
+
+
+class UserLimitIn(BaseModel):
+    user_limit: int | None = Field(default=None, ge=1, le=100_000)  # None = no limit
+
+
+class UserLimitOut(BaseModel):
+    used: int  # active users + pending invites
+    user_limit: int | None
+
+
+@router.get("/tenants/{tenant_id}/user-limit", response_model=UserLimitOut)
+async def get_user_limit(tenant_id: uuid.UUID, db: Db) -> UserLimitOut:
+    tenant = await _tenant_or_404(db, tenant_id)
+    await set_tenant_context(db, tenant.id)
+    return UserLimitOut(used=await users_used(db), user_limit=tenant.user_limit)
+
+
+@router.put("/tenants/{tenant_id}/user-limit", response_model=UserLimitOut)
+async def put_user_limit(
+    tenant_id: uuid.UUID, body: UserLimitIn, request: Request, db: Db, staff: Staff
+) -> UserLimitOut:
+    """How many people the company may have (Suyog, Dec 10). Lowering it below today's count
+    removes nobody: the company just can't add or re-enable anyone until it is under the limit."""
+    tenant = await _tenant_or_404(db, tenant_id)
+    before = {"user_limit": tenant.user_limit}
+    tenant.user_limit = body.user_limit
+    await audit.record(
+        db,
+        staff_id=staff.id,
+        action="tenant.user_limit_changed",
+        target_type="tenant",
+        target_id=tenant.id,
+        tenant_slug=tenant.slug,
+        before=before,
+        after={"user_limit": tenant.user_limit},
+        ip=_ip(request),
+    )
+    await set_tenant_context(db, tenant.id)
+    return UserLimitOut(used=await users_used(db), user_limit=tenant.user_limit)

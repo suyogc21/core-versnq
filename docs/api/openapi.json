@@ -26158,6 +26158,25 @@
         "title": "UserBrandsOut",
         "type": "object"
       },
+      "UserLimitIn": {
+        "properties": {
+          "user_limit": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Limit"
+          }
+        },
+        "title": "UserLimitIn",
+        "type": "object"
+      },
       "UserOut": {
         "properties": {
           "email": {
@@ -29096,6 +29115,56 @@
           "user_id"
         ],
         "title": "MemberIn",
+        "type": "object"
+      },
+      "app__modules__users__router__UserLimitOut": {
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "limit"
+        ],
+        "title": "UserLimitOut",
+        "type": "object"
+      },
+      "app__platform__tenants__router__UserLimitOut": {
+        "properties": {
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          },
+          "user_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Limit"
+          }
+        },
+        "required": [
+          "used",
+          "user_limit"
+        ],
+        "title": "UserLimitOut",
         "type": "object"
       },
       "app__platform__tenants__schemas__AuditOut": {
@@ -57240,6 +57309,32 @@
         ]
       }
     },
+    "/api/v1/users/limit": {
+      "get": {
+        "operationId": "users-user_limit",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__users__router__UserLimitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "User Limit",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/v1/users/page": {
       "get": {
         "description": "Users this person may see, a page at a time, for lists of hundreds of people.",
@@ -59843,6 +59938,111 @@
           }
         ],
         "summary": "Suspend Tenant",
+        "tags": [
+          "platform-tenants"
+        ]
+      }
+    },
+    "/platform/tenants/{tenant_id}/user-limit": {
+      "get": {
+        "operationId": "platform-tenants-get_user_limit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__platform__tenants__router__UserLimitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get User Limit",
+        "tags": [
+          "platform-tenants"
+        ]
+      },
+      "put": {
+        "description": "How many people the company may have (Suyog, Dec 10). Lowering it below today's count\nremoves nobody: the company just can't add or re-enable anyone until it is under the limit.",
+        "operationId": "platform-tenants-put_user_limit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserLimitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__platform__tenants__router__UserLimitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put User Limit",
         "tags": [
           "platform-tenants"
         ]

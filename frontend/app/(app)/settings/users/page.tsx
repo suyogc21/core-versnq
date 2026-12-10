@@ -67,6 +67,13 @@ export default function UsersPage() {
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [paging, setPaging] = useState<Paging>({ page: 1, size: 50, sort: "name", dir: "asc" });
+  // How many people the plan allows (set by Versync); refreshed with the list ("users" key).
+  const limit = useQuery({
+    queryKey: ["users", "limit"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/users/limit")),
+    enabled: manage,
+  });
+  const full = limit.data?.limit != null && limit.data.used >= limit.data.limit;
   const [selection, setSelection] = useState<Selection>(emptySelection);
   const [inviting, setInviting] = useState(false);
   const [editing, setEditing] = useState<Row | null>(null);
@@ -226,8 +233,18 @@ export default function UsersPage() {
         actions={
           <>
             <Input data-table-search placeholder="Search name or email  ( / )" className="h-7 w-full sm:w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
+            {limit.data?.limit != null && (
+              <span className="whitespace-nowrap text-xs text-muted-foreground" title="Active users and pending invites. Ask Versync for more users.">
+                {limit.data.used} of {limit.data.limit} users
+              </span>
+            )}
             {manage && (
-              <Button size="sm" onClick={() => setInviting(true)}>
+              <Button
+                size="sm"
+                onClick={() => setInviting(true)}
+                disabled={full}
+                title={full ? "Your plan's users are all in use. Disable someone who has left, or ask Versync for more users." : undefined}
+              >
                 <Plus /> Invite user
               </Button>
             )}

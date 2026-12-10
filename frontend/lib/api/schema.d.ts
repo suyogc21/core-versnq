@@ -7527,6 +7527,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** User Limit */
+        get: operations["users-user_limit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/page": {
         parameters: {
             query?: never;
@@ -8327,6 +8344,28 @@ export interface paths {
         put?: never;
         /** Suspend Tenant */
         post: operations["platform-tenants-suspend_tenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{tenant_id}/user-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User Limit */
+        get: operations["platform-tenants-get_user_limit"];
+        /**
+         * Put User Limit
+         * @description How many people the company may have (Suyog, Dec 10). Lowering it below today's count
+         *     removes nobody: the company just can't add or re-enable anyone until it is under the limit.
+         */
+        put: operations["platform-tenants-put_user_limit"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17342,6 +17381,11 @@ export interface components {
              */
             user_id: string;
         };
+        /** UserLimitIn */
+        UserLimitIn: {
+            /** User Limit */
+            user_limit?: number | null;
+        };
         /** UserOut */
         UserOut: {
             /** Email */
@@ -18319,6 +18363,20 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** UserLimitOut */
+        app__modules__users__router__UserLimitOut: {
+            /** Limit */
+            limit: number | null;
+            /** Used */
+            used: number;
+        };
+        /** UserLimitOut */
+        app__platform__tenants__router__UserLimitOut: {
+            /** Used */
+            used: number;
+            /** User Limit */
+            user_limit: number | null;
         };
         /** AuditOut */
         app__platform__tenants__schemas__AuditOut: {
@@ -35164,6 +35222,26 @@ export interface operations {
             };
         };
     };
+    "users-user_limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__users__router__UserLimitOut"];
+                };
+            };
+        };
+    };
     "users-page_users": {
         parameters: {
             query?: {
@@ -36777,6 +36855,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "platform-tenants-get_user_limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__platform__tenants__router__UserLimitOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "platform-tenants-put_user_limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserLimitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__platform__tenants__router__UserLimitOut"];
                 };
             };
             /** @description Validation Error */

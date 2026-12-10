@@ -52,6 +52,15 @@ test("a new company goes from creation to a working, permission-limited team", a
   await owner.getByRole("button", { name: "Send invite" }).click();
   await expect(owner.getByRole("cell", { name: SELLER.email })).toBeVisible();
 
+  // 3a. Staff cap the company at 2 users (Dec 10): the Owner + the invite fill it.
+  await staff.getByLabel("User limit").fill("2");
+  await staff.getByRole("button", { name: "Save" }).click();
+  await expect(staff.getByText("2 in use of 2")).toBeVisible();
+  await expect(staff.getByText("tenant.user_limit_changed")).toBeVisible();
+  await owner.reload();
+  await expect(owner.getByText("2 of 2 users", { exact: true })).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Invite user" })).toBeDisabled();
+
   // 4. The Sales User joins and sees only what their role allows.
   const seller = await (await browser.newContext()).newPage();
   await seller.goto(`${CLIENT(SLUG)}/invite?token=${await tokenFromEmail(SELLER.email)}`);

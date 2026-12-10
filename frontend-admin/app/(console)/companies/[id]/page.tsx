@@ -47,7 +47,12 @@ export default function CompanyPage() {
     queryKey: ["audit", id],
     queryFn: async () => unwrap(await api.GET("/platform/audit", { params: { query: { target_id: id, limit: 50 } } })),
   });
+  const users = useQuery({
+    queryKey: ["tenant-user-limit", id],
+    queryFn: async () => unwrap(await api.GET("/platform/tenants/{tenant_id}/user-limit", path)),
+  });
   const [name, setName] = useState<string | null>(null);
+  const [limit, setLimit] = useState<string | null>(null);
 
   const refresh = () =>
     Promise.all([
@@ -159,6 +164,48 @@ export default function CompanyPage() {
         </div>
         <p className="text-xs text-muted-foreground">
           Suspending stops everyone at the company from signing in. Their data is kept.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Users</h2>
+        <form
+          className="flex max-w-md items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = (limit ?? "").trim();
+            const value = text === "" ? null : Number(text);
+            if (value !== null && (!Number.isInteger(value) || value < 1)) {
+              toast.error("Type a whole number of users, or leave it empty for no limit.");
+              return;
+            }
+            run(async () => {
+              const data = unwrap(await api.PUT("/platform/tenants/{tenant_id}/user-limit", { ...path, body: { user_limit: value } }));
+              queryClient.setQueryData(["tenant-user-limit", id], data);
+              setLimit(null);
+            }, value === null ? "No user limit." : `User limit set to ${value}.`);
+          }}
+        >
+          <Input
+            aria-label="User limit"
+            inputMode="numeric"
+            placeholder="No limit"
+            className="w-32"
+            value={limit ?? users.data?.user_limit?.toString() ?? ""}
+            onChange={(e) => setLimit(e.target.value)}
+          />
+          <Button type="submit" variant="outline" disabled={limit === null}>
+            Save
+          </Button>
+          {users.data && (
+            <span className="text-muted-foreground">
+              {users.data.used} in use{users.data.user_limit != null ? ` of ${users.data.user_limit}` : ""}
+            </span>
+          )}
+        </form>
+        <p className="text-xs text-muted-foreground">
+          Active users and pending invites count, the Owner included. Empty = no limit. Lowering it removes nobody: the company just
+          can&apos;t add anyone until it is under the limit.
         </p>
       </section>
 

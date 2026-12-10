@@ -17,6 +17,7 @@ class Workspace:
     id: uuid.UUID
     slug: str
     name: str
+    user_limit: int | None = None
 
 
 def _not_found() -> HTTPException:
@@ -55,4 +56,4 @@ async def get_workspace(request: Request) -> Workspace:
         raise _not_found()
     if tenant.status != "active":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This workspace is suspended")
-    return Workspace(id=tenant.id, slug=tenant.slug, name=tenant.name)
+    return Workspace(id=tenant.id, slug=tenant.slug, name=tenant.name, user_limit=tenant.user_limit)

@@ -82,6 +82,16 @@ async def list_users(db: TenantDb, actor: Reader) -> list[User]:
     return await service.list_visible(db, actor)
 
 
+class UserLimitOut(BaseModel):
+    used: int  # active users + pending invites
+    limit: int | None  # set by Versync staff; None = no limit
+
+
+@router.get("/limit", response_model=UserLimitOut)
+async def user_limit(db: TenantDb, ws: WorkspaceDep, actor: Manager) -> UserLimitOut:
+    return UserLimitOut(used=await service.users_used(db), limit=ws.user_limit)
+
+
 class UserRow(UserOut):
     role_name: str
     teams: list[str]
@@ -162,7 +172,9 @@ async def page_users(
 async def invite_user(
     body: InviteIn, db: TenantDb, ws: WorkspaceDep, actor: Manager, mailer: MailerDep
 ) -> InvitedOut:
-    user, plain = await service.invite(db, actor, str(body.email), body.name, body.role_id)
+    user, plain = await service.invite(
+        db, actor, str(body.email), body.name, body.role_id, ws.user_limit
+    )
     await db.commit()  # the invite link must exist before it is emailed
     sent = await _send_invite(mailer, ws, user, plain)
     return InvitedOut(**UserOut.model_validate(user).model_dump(), invite_sent=sent)
@@ -186,9 +198,9 @@ async def disable_user(user_id: uuid.UUID, db: TenantDb, actor: Manager) -> User
 
 
 @router.post("/{user_id}/enable", response_model=UserOut)
-async def enable_user(user_id: uuid.UUID, db: TenantDb, actor: Manager) -> User:
+async def enable_user(user_id: uuid.UUID, db: TenantDb, ws: WorkspaceDep, actor: Manager) -> User:
     target = await service.get_visible(db, actor, user_id)
-    return await service.set_status(db, actor, target, "active")
+    return await service.set_status(db, actor, target, "active", ws.user_limit)
 
 
 @router.post("/{user_id}/temporary-password", response_model=TemporaryPasswordOut)

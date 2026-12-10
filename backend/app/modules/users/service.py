@@ -22,6 +22,33 @@ class LastOwner(Conflict):
         super().__init__("A workspace must keep at least one active Owner")
 
 
+class UserLimitReached(Conflict):
+    def __init__(self, limit: int):
+        super().__init__(
+            f"Your plan has {limit} users. To add someone, disable a user who has left, "
+            "or ask Versync for more users."
+        )
+
+
+async def users_used(db: AsyncSession) -> int:
+    """People using the company: active users and pending invites (API-key users don't count)."""
+    return (
+        await db.scalar(
+            select(func.count()).select_from(User).where(User.status.in_(("active", "invited")))
+        )
+        or 0
+    )
+
+
+async def _room_for_one(db: AsyncSession, tenant_id: uuid.UUID, limit: int | None) -> None:
+    if limit is None:
+        return
+    # one at a time per company, so two invites at once can't both take the last place
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"user-limit:{tenant_id}"))))
+    if await users_used(db) >= limit:
+        raise UserLimitReached(limit)
+
+
 def _snap(u: User) -> dict:
     return {
         "name": u.name,
@@ -112,9 +139,15 @@ async def _assignable_role(db: AsyncSession, actor: CurrentUser, role_id: uuid.U
 
 
 async def invite(
-    db: AsyncSession, actor: CurrentUser, email: str, name: str, role_id: uuid.UUID
+    db: AsyncSession,
+    actor: CurrentUser,
+    email: str,
+    name: str,
+    role_id: uuid.UUID,
+    user_limit: int | None = None,
 ) -> tuple[User, str]:
     role = await _assignable_role(db, actor, role_id)
+    await _room_for_one(db, actor.user.tenant_id, user_limit)
     user = User(
         tenant_id=actor.user.tenant_id, email=email, name=name, status="invited", role_id=role.id
     )
@@ -147,7 +180,9 @@ async def update(db: AsyncSession, actor: CurrentUser, target: User, changes: di
     return target
 
 
-async def set_status(db: AsyncSession, actor: CurrentUser, target: User, status: str) -> User:
+async def set_status(
+    db: AsyncSession, actor: CurrentUser, target: User, status: str, user_limit: int | None = None
+) -> User:
     _not_self(actor, target)
     target_role = await _role_of(db, target)
     _can_touch(actor, target_role)
@@ -158,6 +193,8 @@ async def set_status(db: AsyncSession, actor: CurrentUser, target: User, status:
         if target_role.key == "owner":
             await ensure_not_last_owner(db, target.id)
         await revoke_all_sessions(db, target.id)
+    elif target.status != "active":
+        await _room_for_one(db, actor.user.tenant_id, user_limit)
     target.status = status
     await _audit(
         db, actor, f"user.{'disabled' if status == 'disabled' else 'enabled'}", target, before
