@@ -28,6 +28,10 @@ class AuthError(Exception):
     """Refused. Callers answer with one generic message."""
 
 
+class SignedInElsewhere(AuthError):
+    """This session was replaced by a sign-in on another device of the same kind."""
+
+
 class InvalidLink(Exception):
     """Invite or reset link is unknown, used, expired, or for an inactive account."""
 
@@ -50,9 +54,35 @@ async def authenticate(db: AsyncSession, email: str, password: str) -> User:
     return user
 
 
+APP_USER_AGENT = "VersnqCoreApp/"  # the Android app adds this to its user agent
+
+
+def session_kind(ua: str | None) -> str:
+    return "app" if ua and APP_USER_AGENT in ua else "web"
+
+
+def _shared_demo(email: str) -> bool:
+    """Invented demo accounts are used by several people during demos: never replaced."""
+    email = email.lower()
+    return email.endswith(".demo") or email.endswith("@demo.versnq.in")
+
+
 async def open_session(
-    db: AsyncSession, user: User, ip: str | None, ua: str | None
+    db: AsyncSession, user: User, ip: str | None, ua: str | None, *, replace: bool = False
 ) -> tuple[str, str]:
+    """replace=True on a new sign-in: one login is one person (Suyog, Dec 11), so the person's
+    other open session of the same kind (web or phone app) ends. Renewals don't replace."""
+    kind = session_kind(ua)
+    if replace and not _shared_demo(user.email):
+        await db.execute(
+            update(UserSession)
+            .where(
+                UserSession.user_id == user.id,
+                UserSession.kind == kind,
+                UserSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=_now(), revoked_reason="replaced")
+        )
     plain, hashed = new_refresh_token()
     db.add(
         UserSession(
@@ -62,6 +92,7 @@ async def open_session(
             expires_at=_now() + timedelta(days=REFRESH_TOKEN_DAYS),
             ip=ip,
             user_agent=(ua or "")[:400] or None,
+            kind=kind,
         )
     )
     user.last_login_at = _now()
@@ -101,6 +132,8 @@ async def refresh(
     )
     if row is None:
         raise AuthError
+    if row.revoked_at is not None and row.revoked_reason == "replaced":
+        raise SignedInElsewhere  # not theft: the person signed in somewhere else
     if row.revoked_at is not None:
         # Replay of a rotated token: assume theft, end every session of this user.
         await revoke_all_sessions(db, row.user_id)

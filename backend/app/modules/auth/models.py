@@ -55,8 +55,12 @@ class UserSession(IdMixin, TimestampMixin, Base):
     refresh_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "replaced": the person signed in on another device of the same kind (Dec 11)
+    revoked_reason: Mapped[str | None] = mapped_column(String(20))
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(400))
+    # one web session and one phone-app session per person (Suyog, Dec 11)
+    kind: Mapped[str] = mapped_column(String(10), default="web")
 
 
 class UserRecoveryCode(IdMixin, Base):

@@ -19,6 +19,15 @@ async def _login(client, email, password=PASSWORD):
     return await sign_in(client, email, password)
 
 
+async def _login_app(client, email):
+    """A sign-in from the Android app: its own session, kept beside the web one (Dec 11)."""
+    client.headers["user-agent"] = "Mozilla/5.0 (Linux; Android 9) VersnqCoreApp/0.7.0"
+    try:
+        return await sign_in(client, email, PASSWORD)
+    finally:
+        del client.headers["user-agent"]
+
+
 async def test_login_returns_tokens_and_me_works(client_for):
     tenant_id, slug = await make_workspace()
     _, email = await make_user(tenant_id)
@@ -61,7 +70,7 @@ async def test_refresh_rotates_and_reuse_revokes_all(client_for):
     _, email = await make_user(tenant_id)
     c = client_for(slug)
     s1 = (await _login(c, email)).cookies["user_refresh"]
-    s2 = (await _login(c, email)).cookies["user_refresh"]
+    s2 = (await _login_app(c, email)).cookies["user_refresh"]
 
     rotated = await c.post(REFRESH, headers=cookie(s1))
     assert rotated.status_code == 200
@@ -78,7 +87,7 @@ async def test_logout_and_logout_all(client_for):
     _, email = await make_user(tenant_id)
     c = client_for(slug)
     first = await _login(c, email)
-    second = await _login(c, email)
+    second = await _login_app(c, email)
 
     assert (await c.post(LOGOUT, headers=cookie(first.cookies["user_refresh"]))).status_code == 204
     assert (await c.post(REFRESH, headers=cookie(first.cookies["user_refresh"]))).status_code == 401

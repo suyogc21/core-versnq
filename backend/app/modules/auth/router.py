@@ -199,7 +199,7 @@ async def login(
         return LoginOut(
             two_factor_required=True, challenge_token=challenge, two_factor_method="email"
         )
-    access, refresh_plain = await service.open_session(db, user, _ip(request), ua)
+    access, refresh_plain = await service.open_session(db, user, _ip(request), ua, replace=True)
     await SEC.record_sign_in(
         db, ws.id, email=user.email, user_id=user.id, success=True, method="password",
         reason=None, ip=_ip(request), user_agent=ua,
@@ -259,7 +259,7 @@ async def verify_two_factor(
             ),
         )
     ua = request.headers.get("user-agent")
-    access, refresh_plain = await service.open_session(db, user, _ip(request), ua)
+    access, refresh_plain = await service.open_session(db, user, _ip(request), ua, replace=True)
     await SEC.record_sign_in(
         db, ws.id, email=user.email, user_id=user.id, success=True, method=method,
         reason=None, ip=_ip(request), user_agent=ua,
@@ -295,6 +295,9 @@ async def refresh(
         access, plain = await service.refresh(
             db, user_refresh, _ip(request), request.headers.get("user-agent")
         )
+    except service.SignedInElsewhere:
+        # the page shows "You were signed out because this account signed in on another device"
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_in_elsewhere") from None
     except service.AuthError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated") from None
     return _issue(response, access, plain)

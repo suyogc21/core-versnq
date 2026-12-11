@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { AuthCard } from "@/components/app/auth-card";
 import { Field } from "@/components/app/field";
 import { Button } from "@/components/ui/button";
+import { SIGNED_OUT_ELSEWHERE } from "@/lib/api/client";
 import { type CodeMethod, useAuth } from "@/lib/auth";
 
 type Creds = { email: string; password: string };
@@ -31,6 +32,12 @@ export default function LoginPage() {
   useEffect(() => {
     if (status === "signed-in") router.replace(safeNext());
   }, [status, router]);
+  const [elsewhere, setElsewhere] = useState(false);
+  useEffect(() => {
+    if (sessionStorage.getItem(SIGNED_OUT_ELSEWHERE) !== "1") return;
+    sessionStorage.removeItem(SIGNED_OUT_ELSEWHERE);
+    setElsewhere(true); // eslint-disable-line react-hooks/set-state-in-effect -- read once after load
+  }, []);
 
   const submitCreds = creds.handleSubmit(async ({ email, password }) => {
     setError(null);
@@ -107,6 +114,11 @@ export default function LoginPage() {
   return (
     <AuthCard title="Sign in">
       <form onSubmit={submitCreds} className="space-y-4">
+        {elsewhere ? (
+          <p role="status" className="rounded-md bg-muted px-3 py-2 text-xs">
+            You were signed out because this account signed in on another device. Each login is for one person.
+          </p>
+        ) : null}
         <Field id="email" label="Email" type="email" autoComplete="email" autoFocus {...creds.register("email", { required: true })} />
         <Field
           id="password"

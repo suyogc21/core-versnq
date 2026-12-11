@@ -16,13 +16,18 @@ export const tokenStore = {
 
 let refreshing: Promise<boolean> | null = null;
 
+/** Set when the sign-in ended because the account signed in on another device (one login is one
+ * person, Dec 11); the sign-in page says so once. */
+export const SIGNED_OUT_ELSEWHERE = "versync.signed-in-elsewhere";
+
 /** One shared refresh at a time; resolves true when a new access token was stored. */
 export function refreshAccessToken(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
       const res = await fetch("/api/v1/auth/refresh", { method: "POST" });
-      const body = res.ok ? await res.json() : null;
-      tokenStore.set(body?.access_token ?? null);
+      const body = await res.json().catch(() => null);
+      if (!res.ok && body?.detail === "signed_in_elsewhere") sessionStorage.setItem(SIGNED_OUT_ELSEWHERE, "1");
+      tokenStore.set(res.ok ? (body?.access_token ?? null) : null);
       return Boolean(body?.access_token);
     } catch {
       tokenStore.set(null);
