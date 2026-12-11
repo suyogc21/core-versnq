@@ -53,10 +53,11 @@ test("a new company goes from creation to a working, permission-limited team", a
   await expect(owner.getByRole("cell", { name: SELLER.email })).toBeVisible();
 
   // 3a. Staff cap the company at 2 users (Dec 10): the Owner + the invite fill it.
-  await staff.getByLabel("User limit").fill("2");
-  await staff.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(staff.getByText("2 in use of 2")).toBeVisible();
-  await expect(staff.getByText("tenant.user_limit_changed")).toBeVisible();
+  const seats = staff.getByRole("region", { name: "Users" });
+  await seats.getByLabel("Maximum users").fill("2");
+  await seats.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(seats.locator("[data-seats]")).toHaveText("2 in use");
+  await expect(staff.getByText("tenant.seats_changed")).toBeVisible();
   // 3b. Trials and payments (Dec 11): a new company is on a 14-day trial; staff set the price
   // and record a payment, and it becomes paid.
   const billing = staff.getByRole("region", { name: "Billing" });
@@ -74,6 +75,29 @@ test("a new company goes from creation to a working, permission-limited team", a
   await owner.reload();
   await expect(owner.getByText("2 of 2 users", { exact: true })).toBeVisible();
   await expect(owner.getByRole("button", { name: "Invite user" })).toBeDisabled();
+
+  // 3c. Paid users (Dec 11, docs/plans/seats-plan.md): the company pays for 2 and may grow to 3.
+  // The Owner sees the extra cost, agrees, and the invite goes out; staff see who agreed.
+  await staff.getByRole("link", { name: /Northwind Learning/ }).click();
+  await seats.getByRole("textbox", { name: "Paid users" }).fill("2");
+  await seats.getByLabel("Maximum users").fill("3");
+  await seats.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(seats.locator("[data-seats]")).toContainText("2 in use · next bill counts 2 · ₹798");
+  await owner.reload();
+  await expect(owner.getByTestId("seat-summary")).toContainText("2 of 3 users · paying for 2 · ₹798/month · next bill");
+  await owner.getByRole("button", { name: "Invite user" }).click();
+  await owner.getByLabel("Name").fill("Tara Third");
+  await owner.getByLabel("Work email").fill("tara@northwind.demo");
+  await owner.getByLabel("Role").selectOption({ label: "Sales User" });
+  await owner.getByRole("button", { name: "Send invite" }).click();
+  const ask = owner.getByTestId("seat-confirm");
+  await expect(ask).toContainText("Adding Tara Third adds ₹399/month");
+  await expect(ask.getByTestId("seat-new-total")).toHaveText("₹1,197");
+  await ask.getByRole("button", { name: "Add and continue" }).click();
+  await expect(owner.getByRole("cell", { name: "tara@northwind.demo" })).toBeVisible();
+  await expect(owner.getByTestId("seat-summary")).toContainText("3 of 3 users · paying for 3 · ₹1,197/month");
+  await staff.reload();
+  await expect(seats.getByRole("row", { name: /Added \(Owner agreed\).*2 → 3.*₹399.*Olivia Owner/ })).toBeVisible();
 
   // 4. The Sales User joins and sees only what their role allows.
   const seller = await (await browser.newContext()).newPage();
@@ -98,7 +122,8 @@ test("a new company goes from creation to a working, permission-limited team", a
   // 5. The Owner's audit log recorded the invite.
   await owner.getByRole("complementary").getByRole("link", { name: "Settings", exact: true }).click();
   await owner.getByRole("link", { name: /^Audit log/ }).click();
-  await expect(owner.getByText("user.invited")).toBeVisible();
+  await expect(owner.getByText("user.invited").first()).toBeVisible();
+  await expect(owner.getByText("seats.added")).toBeVisible();
 });
 
 test("a workspace address that does not exist shows nothing", async ({ page }) => {

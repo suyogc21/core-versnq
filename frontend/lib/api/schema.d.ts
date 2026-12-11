@@ -8372,6 +8372,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/tenants/{tenant_id}/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Seats */
+        get: operations["platform-tenants-get_seats"];
+        /**
+         * Put Seats
+         * @description Paid users and the maximum. Staff are the final word: setting paid users also starts the
+         *     next bill's count again from that number. Empty paid users = the model is off.
+         */
+        put: operations["platform-tenants-put_seats"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/tenants/{tenant_id}/suspend": {
         parameters: {
             query?: never;
@@ -10354,6 +10376,19 @@ export interface components {
             /** Source Id */
             source_id?: string | null;
         };
+        /**
+         * CostAgreement
+         * @description The Owner agrees to the extra monthly cost shown (paid users, docs/plans/seats-plan.md).
+         */
+        CostAgreement: {
+            /**
+             * Confirm Extra Cost
+             * @default false
+             */
+            confirm_extra_cost: boolean;
+            /** Price Seen Minor */
+            price_seen_minor?: number | null;
+        };
         /** CountOut */
         CountOut: {
             /** Matching */
@@ -11005,6 +11040,14 @@ export interface components {
             user_name: string;
             /** Version */
             version: string | null;
+        };
+        /** DisableIn */
+        DisableIn: {
+            /**
+             * Remove From Bill
+             * @default false
+             */
+            remove_from_bill: boolean;
         };
         /** DocumentOut */
         DocumentOut: {
@@ -12149,12 +12192,19 @@ export interface components {
         /** InviteIn */
         InviteIn: {
             /**
+             * Confirm Extra Cost
+             * @default false
+             */
+            confirm_extra_cost: boolean;
+            /**
              * Email
              * Format: email
              */
             email: string;
             /** Name */
             name: string;
+            /** Price Seen Minor */
+            price_seen_minor?: number | null;
             /**
              * Role Id
              * Format: uuid
@@ -15825,6 +15875,51 @@ export interface components {
             /** Phone */
             phone: string | null;
         };
+        /** SeatChangeOut */
+        SeatChangeOut: {
+            /** Action */
+            action: string;
+            /** After */
+            after: number | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Before */
+            before: number | null;
+            /** By */
+            by: string | null;
+            /** Price Per User Minor */
+            price_per_user_minor: number | null;
+        };
+        /**
+         * SeatsIn
+         * @description Paid users (None = the model is off) and the maximum (None = no ceiling).
+         */
+        SeatsIn: {
+            /** Paid Users */
+            paid_users?: number | null;
+            /** User Limit */
+            user_limit?: number | null;
+        };
+        /** SeatsOut */
+        SeatsOut: {
+            /** Billed Users */
+            billed_users: number | null;
+            /** History */
+            history: components["schemas"]["SeatChangeOut"][];
+            /** Next Bill Minor */
+            next_bill_minor: number | null;
+            /** Next Bill On */
+            next_bill_on: string | null;
+            /** Paid Users */
+            paid_users: number | null;
+            /** Used */
+            used: number;
+            /** User Limit */
+            user_limit: number | null;
+        };
         /** SecretOut */
         SecretOut: {
             /** Secret */
@@ -17048,6 +17143,8 @@ export interface components {
         };
         /** TenantCreated */
         TenantCreated: {
+            /** Billed Users */
+            billed_users?: number | null;
             /**
              * Billing State
              * @default trial
@@ -17076,8 +17173,14 @@ export interface components {
             invite_sent: boolean;
             /** Name */
             name: string;
+            /** Next Bill Minor */
+            next_bill_minor?: number | null;
+            /** Next Bill On */
+            next_bill_on?: string | null;
             /** Paid Until */
             paid_until?: string | null;
+            /** Paid Users */
+            paid_users?: number | null;
             /**
              * Plan
              * @default trial
@@ -17096,6 +17199,8 @@ export interface components {
         };
         /** TenantOut */
         TenantOut: {
+            /** Billed Users */
+            billed_users?: number | null;
             /**
              * Billing State
              * @default trial
@@ -17122,8 +17227,14 @@ export interface components {
             industry_pack: string;
             /** Name */
             name: string;
+            /** Next Bill Minor */
+            next_bill_minor?: number | null;
+            /** Next Bill On */
+            next_bill_on?: string | null;
             /** Paid Until */
             paid_until?: string | null;
+            /** Paid Users */
+            paid_users?: number | null;
             /**
              * Plan
              * @default trial
@@ -18527,8 +18638,35 @@ export interface components {
         };
         /** UserLimitOut */
         app__modules__users__router__UserLimitOut: {
+            /** Billed Users */
+            billed_users?: number | null;
+            /**
+             * Can Confirm
+             * @default false
+             */
+            can_confirm: boolean;
+            /**
+             * Currency
+             * @default INR
+             */
+            currency: string;
             /** Limit */
             limit: number | null;
+            /** Next Bill Minor */
+            next_bill_minor?: number | null;
+            /** Next Bill On */
+            next_bill_on?: string | null;
+            /** Paid Users */
+            paid_users?: number | null;
+            /**
+             * Plan
+             * @default trial
+             */
+            plan: string;
+            /** Price Per User Minor */
+            price_per_user_minor?: number | null;
+            /** Trial Ends On */
+            trial_ends_on?: string | null;
             /** Used */
             used: number;
         };
@@ -35613,7 +35751,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DisableIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -35644,7 +35786,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CostAgreement"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -37086,6 +37232,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InviteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "platform-tenants-get_seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "platform-tenants-put_seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatsOut"];
                 };
             };
             /** @description Validation Error */

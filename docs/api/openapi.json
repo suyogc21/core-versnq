@@ -5538,6 +5538,30 @@
         "title": "CopyInSettings",
         "type": "object"
       },
+      "CostAgreement": {
+        "description": "The Owner agrees to the extra monthly cost shown (paid users, docs/plans/seats-plan.md).",
+        "properties": {
+          "confirm_extra_cost": {
+            "default": false,
+            "title": "Confirm Extra Cost",
+            "type": "boolean"
+          },
+          "price_seen_minor": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Seen Minor"
+          }
+        },
+        "title": "CostAgreement",
+        "type": "object"
+      },
       "CountOut": {
         "properties": {
           "matching": {
@@ -7432,6 +7456,17 @@
           "last_call_at"
         ],
         "title": "DeviceOut",
+        "type": "object"
+      },
+      "DisableIn": {
+        "properties": {
+          "remove_from_bill": {
+            "default": false,
+            "title": "Remove From Bill",
+            "type": "boolean"
+          }
+        },
+        "title": "DisableIn",
         "type": "object"
       },
       "DocumentOut": {
@@ -10788,6 +10823,11 @@
       },
       "InviteIn": {
         "properties": {
+          "confirm_extra_cost": {
+            "default": false,
+            "title": "Confirm Extra Cost",
+            "type": "boolean"
+          },
           "email": {
             "format": "email",
             "title": "Email",
@@ -10798,6 +10838,18 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "price_seen_minor": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Seen Minor"
           },
           "role_id": {
             "format": "uuid",
@@ -21669,6 +21721,188 @@
         "title": "SearchHit",
         "type": "object"
       },
+      "SeatChangeOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "price_per_user_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per User Minor"
+          }
+        },
+        "required": [
+          "at",
+          "action",
+          "by",
+          "before",
+          "after",
+          "price_per_user_minor"
+        ],
+        "title": "SeatChangeOut",
+        "type": "object"
+      },
+      "SeatsIn": {
+        "description": "Paid users (None = the model is off) and the maximum (None = no ceiling).",
+        "properties": {
+          "paid_users": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Users"
+          },
+          "user_limit": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Limit"
+          }
+        },
+        "title": "SeatsIn",
+        "type": "object"
+      },
+      "SeatsOut": {
+        "properties": {
+          "billed_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Users"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/SeatChangeOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "next_bill_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill Minor"
+          },
+          "next_bill_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill On"
+          },
+          "paid_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Users"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          },
+          "user_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Limit"
+          }
+        },
+        "required": [
+          "used",
+          "paid_users",
+          "billed_users",
+          "user_limit",
+          "next_bill_on",
+          "next_bill_minor",
+          "history"
+        ],
+        "title": "SeatsOut",
+        "type": "object"
+      },
       "SecretOut": {
         "properties": {
           "secret": {
@@ -25100,6 +25334,17 @@
       },
       "TenantCreated": {
         "properties": {
+          "billed_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Users"
+          },
           "billing_state": {
             "default": "trial",
             "title": "Billing State",
@@ -25143,6 +25388,29 @@
             "title": "Name",
             "type": "string"
           },
+          "next_bill_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill Minor"
+          },
+          "next_bill_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill On"
+          },
           "paid_until": {
             "anyOf": [
               {
@@ -25154,6 +25422,17 @@
               }
             ],
             "title": "Paid Until"
+          },
+          "paid_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Users"
           },
           "plan": {
             "default": "trial",
@@ -25217,6 +25496,17 @@
       },
       "TenantOut": {
         "properties": {
+          "billed_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Users"
+          },
           "billing_state": {
             "default": "trial",
             "title": "Billing State",
@@ -25256,6 +25546,29 @@
             "title": "Name",
             "type": "string"
           },
+          "next_bill_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill Minor"
+          },
+          "next_bill_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill On"
+          },
           "paid_until": {
             "anyOf": [
               {
@@ -25267,6 +25580,17 @@
               }
             ],
             "title": "Paid Until"
+          },
+          "paid_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Users"
           },
           "plan": {
             "default": "trial",
@@ -29434,6 +29758,27 @@
       },
       "app__modules__users__router__UserLimitOut": {
         "properties": {
+          "billed_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Users"
+          },
+          "can_confirm": {
+            "default": false,
+            "title": "Can Confirm",
+            "type": "boolean"
+          },
+          "currency": {
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
           "limit": {
             "anyOf": [
               {
@@ -29444,6 +29789,68 @@
               }
             ],
             "title": "Limit"
+          },
+          "next_bill_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill Minor"
+          },
+          "next_bill_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Bill On"
+          },
+          "paid_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Users"
+          },
+          "plan": {
+            "default": "trial",
+            "title": "Plan",
+            "type": "string"
+          },
+          "price_per_user_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per User Minor"
+          },
+          "trial_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends On"
           },
           "used": {
             "title": "Used",
@@ -58079,6 +58486,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DisableIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -58127,6 +58551,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CostAgreement"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -60372,6 +60813,111 @@
           }
         ],
         "summary": "Resend Owner Invite",
+        "tags": [
+          "platform-tenants"
+        ]
+      }
+    },
+    "/platform/tenants/{tenant_id}/seats": {
+      "get": {
+        "operationId": "platform-tenants-get_seats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Seats",
+        "tags": [
+          "platform-tenants"
+        ]
+      },
+      "put": {
+        "description": "Paid users and the maximum. Staff are the final word: setting paid users also starts the\nnext bill's count again from that number. Empty paid users = the model is off.",
+        "operationId": "platform-tenants-put_seats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Seats",
         "tags": [
           "platform-tenants"
         ]

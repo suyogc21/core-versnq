@@ -32,6 +32,7 @@ import { useEffect, useState } from "react";
 
 import { InstallApp } from "@/components/app/install-app";
 import { AppUpdate } from "@/components/app/phone-app";
+import { TrialEndingBanner } from "@/components/app/seats";
 import { NotificationBell } from "@/components/app/notification-bell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -339,6 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       <main className="flex min-w-0 flex-1 flex-col overflow-auto bg-background">
         <AppUpdate />
+        <TrialEndingBanner />
         {locked ? (
           <>
             <PageHeader title={locked.label} />

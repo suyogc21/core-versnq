@@ -99,6 +99,7 @@ export default function CompaniesPage() {
                   </TableCell>
                   <TableCell>
                     <PlanBadge t={t} />
+                    {t.paid_users != null && <span className="ml-1.5 text-xs text-muted-foreground">{t.paid_users} paid</span>}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{new Date(t.created_at).toLocaleDateString()}</TableCell>
                 </TableRow>

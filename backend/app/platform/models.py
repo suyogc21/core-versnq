@@ -1,7 +1,7 @@
 """Platform tables: no tenant_id, managed by Versnq staff."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import (
@@ -30,6 +30,12 @@ class Tenant(IdMixin, TimestampMixin, Base):
         CheckConstraint("status IN ('active', 'suspended')", name="status_valid"),
         CheckConstraint("user_limit IS NULL OR user_limit >= 1", name="user_limit_valid"),
         CheckConstraint("plan IN ('trial', 'paid')", name="plan_valid"),
+        CheckConstraint(
+            "(paid_users IS NULL OR paid_users >= 1)"
+            " AND (peak_paid_users IS NULL OR peak_paid_users >= 1)"
+            " AND (paid_users IS NULL OR user_limit IS NULL OR paid_users <= user_limit)",
+            name="paid_users_valid",
+        ),
     )
 
     name: Mapped[str] = mapped_column(String(200))
@@ -47,6 +53,12 @@ class Tenant(IdMixin, TimestampMixin, Base):
     paid_until: Mapped[date | None] = mapped_column(Date)
     price_per_user_minor: Mapped[int | None] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String(3), default="INR")
+    # Paid users (Suyog, Dec 11; docs/plans/seats-plan.md): what the company is billed for. Empty
+    # = off, and the user limit alone applies. The Owner may go above it up to the user limit
+    # after agreeing to the cost. peak_paid_users = the most since the last payment (the next
+    # bill counts it).
+    paid_users: Mapped[int | None] = mapped_column(Integer)
+    peak_paid_users: Mapped[int | None] = mapped_column(Integer)
 
     @property
     def billing_state(self) -> str:
@@ -62,6 +74,25 @@ class Tenant(IdMixin, TimestampMixin, Base):
         """Days until the trial ends or the paid period runs out (negative = past)."""
         end = self.trial_ends_on if self.plan == "trial" else self.paid_until
         return None if end is None else (end - india_today()).days
+
+    @property
+    def next_bill_on(self) -> date | None:
+        """The day after the trial or the paid period ends."""
+        end = self.trial_ends_on if self.plan == "trial" else self.paid_until
+        return None if end is None else end + timedelta(days=1)
+
+    @property
+    def billed_users(self) -> int | None:
+        """How many users the next bill counts: the most paid users since the last payment."""
+        if self.paid_users is None:
+            return None
+        return max(self.paid_users, self.peak_paid_users or 0)
+
+    @property
+    def next_bill_minor(self) -> int | None:
+        if self.billed_users is None or self.price_per_user_minor is None:
+            return None
+        return self.billed_users * self.price_per_user_minor
 
 
 def india_today() -> date:

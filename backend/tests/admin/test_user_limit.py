@@ -29,6 +29,11 @@ async def _set_limit(tenant_id, limit):
     return r.json(), audit.json()
 
 
+def _used(out: dict) -> dict:
+    """The answer also carries the paid-users facts (test_paid_users.py); here only the limit."""
+    return {"used": out["used"], "limit": out["limit"]}
+
+
 def _invite(n, role):
     return {"email": f"person{n}@client.com", "name": f"Person {n}", "role_id": role}
 
@@ -41,7 +46,7 @@ async def test_no_limit_by_default(client_for, mailer):
     for n in range(3):
         assert (await c.post(INVITE, json=_invite(n, role), headers=owner)).status_code == 201
     r = await c.get(f"{INVITE}/limit", headers=owner)
-    assert r.json() == {"used": 4, "limit": None}
+    assert _used(r.json()) == {"used": 4, "limit": None}
 
 
 async def test_limit_blocks_the_next_invite_and_counts_invites_and_the_owner(client_for, mailer):
@@ -58,7 +63,7 @@ async def test_limit_blocks_the_next_invite_and_counts_invites_and_the_owner(cli
     full = await c.post(INVITE, json=_invite(3, role), headers=owner)  # owner + 2 invites = 3
     assert full.status_code == 409
     assert "Your plan has 3 users" in full.json()["detail"]
-    assert (await c.get(f"{INVITE}/limit", headers=owner)).json() == {"used": 3, "limit": 3}
+    assert _used((await c.get(f"{INVITE}/limit", headers=owner)).json()) == {"used": 3, "limit": 3}
 
 
 async def test_disabling_frees_a_place_and_enabling_needs_one(client_for, mailer):
@@ -115,8 +120,10 @@ async def test_each_company_has_its_own_limit(client_for, mailer):
     assert out["used"] == 1  # company B's people never counted for A
     a = client_for(slug_a)
     b = client_for(slug_b)
-    assert (await a.get(f"{INVITE}/limit", headers=owner_a)).json() == {"used": 1, "limit": 2}
-    assert (await b.get(f"{INVITE}/limit", headers=owner_b)).json() == {"used": 4, "limit": None}
+    seen_a = (await a.get(f"{INVITE}/limit", headers=owner_a)).json()
+    seen_b = (await b.get(f"{INVITE}/limit", headers=owner_b)).json()
+    assert _used(seen_a) == {"used": 1, "limit": 2}
+    assert _used(seen_b) == {"used": 4, "limit": None}
     role_b = await _role_id(b, owner_b, "sales_user")
     assert (await b.post(INVITE, json=_invite(9, role_b), headers=owner_b)).status_code == 201
 

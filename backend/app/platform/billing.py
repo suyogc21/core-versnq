@@ -33,7 +33,20 @@ async def due() -> list[Tenant]:
         return sorted(rows, key=lambda t: t.days_left if t.days_left is not None else -9999)
 
 
+def _bill(t: Tenant) -> str:
+    """' · next bill ₹1,596 (4 users)' when the company is on paid users and has a price."""
+    from app.modules.users.seats import show
+
+    if t.next_bill_minor is None:
+        return ""
+    return f" · next bill {show(t.next_bill_minor, t.currency)} ({t.billed_users} users)"
+
+
 def _line(t: Tenant) -> str:
+    return _what(t) + _bill(t)
+
+
+def _what(t: Tenant) -> str:
     days = t.days_left
     if t.plan == "trial":
         when = "ended" if days is not None and days < 0 else f"ends in {days} day(s)"

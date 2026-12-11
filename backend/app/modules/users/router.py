@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
@@ -16,6 +16,7 @@ from app.modules.teams.models import Team, TeamMember
 from app.modules.teams.service import visible_user_ids
 from app.modules.users import service
 from app.modules.users.models import User
+from app.platform.models import Tenant
 
 log = logging.getLogger("versnq.users")
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
@@ -24,10 +25,26 @@ Reader = Annotated[CurrentUser, require("users.read")]
 Manager = Annotated[CurrentUser, require("users.manage")]
 
 
-class InviteIn(BaseModel):
+class CostAgreement(BaseModel):
+    """The Owner agrees to the extra monthly cost shown (paid users, docs/plans/seats-plan.md)."""
+
+    confirm_extra_cost: bool = False
+    price_seen_minor: int | None = Field(default=None, ge=0)
+
+    def agreed(self) -> service.Confirm | None:
+        if self.confirm_extra_cost and self.price_seen_minor is not None:
+            return service.Confirm(price_seen_minor=self.price_seen_minor)
+        return None
+
+
+class InviteIn(CostAgreement):
     email: EmailStr
     name: str = Field(min_length=1, max_length=200)
     role_id: uuid.UUID
+
+
+class DisableIn(BaseModel):
+    remove_from_bill: bool = False  # Owner only; lowers paid users (not this period's bill)
 
 
 class UserPatch(BaseModel):
@@ -85,11 +102,57 @@ async def list_users(db: TenantDb, actor: Reader) -> list[User]:
 class UserLimitOut(BaseModel):
     used: int  # active users + pending invites
     limit: int | None  # set by Versync staff; None = no limit
+    # Paid users (docs/plans/seats-plan.md); all None when the company isn't on it
+    paid_users: int | None = None
+    billed_users: int | None = None  # what the next bill counts (the most since last payment)
+    price_per_user_minor: int | None = None
+    currency: str = "INR"
+    plan: str = "trial"
+    trial_ends_on: date | None = None
+    next_bill_on: date | None = None
+    next_bill_minor: int | None = None
+    can_confirm: bool = False  # only the Owner agrees to a higher bill
 
 
 @router.get("/limit", response_model=UserLimitOut)
 async def user_limit(db: TenantDb, ws: WorkspaceDep, actor: Manager) -> UserLimitOut:
-    return UserLimitOut(used=await service.users_used(db), limit=ws.user_limit)
+    t = await db.get(Tenant, ws.id)
+    on = t.paid_users is not None
+    return UserLimitOut(
+        used=await service.users_used(db),
+        limit=t.user_limit,
+        paid_users=t.paid_users,
+        billed_users=t.billed_users,
+        price_per_user_minor=t.price_per_user_minor if on else None,
+        currency=t.currency,
+        plan=t.plan,
+        trial_ends_on=t.trial_ends_on,
+        next_bill_on=t.next_bill_on if on else None,
+        next_bill_minor=t.next_bill_minor,
+        can_confirm=on and actor.role.key == "owner",
+    )
+
+
+async def _tell_about_seats(mailer: Mailer, owner_email: str, change) -> None:
+    """A confirmed increase: we (ALERT_EMAIL) and the Owner get the same facts, best effort."""
+    if change is None:
+        return
+    when = change.next_bill_on or "the next bill"
+    body = (
+        f"{change.company} added {change.added} paid user(s), confirmed by {change.confirmed_by}.\n"
+        f"Now {change.paid_users} paid users: {change.monthly}/month from {when}.\n"
+    )
+    for to in {get_settings().alert_email, owner_email} - {None, ""}:
+        try:
+            await mailer.send(
+                Email(
+                    to=to,
+                    subject=f"[Versync] {change.company}: now {change.paid_users} paid users",
+                    body=body,
+                )
+            )
+        except Exception:
+            log.exception("Seat email to %s failed", to)
 
 
 class UserRow(UserOut):
@@ -172,11 +235,12 @@ async def page_users(
 async def invite_user(
     body: InviteIn, db: TenantDb, ws: WorkspaceDep, actor: Manager, mailer: MailerDep
 ) -> InvitedOut:
-    user, plain = await service.invite(
-        db, actor, str(body.email), body.name, body.role_id, ws.user_limit
+    user, plain, change = await service.invite(
+        db, actor, str(body.email), body.name, body.role_id, body.agreed()
     )
     await db.commit()  # the invite link must exist before it is emailed
     sent = await _send_invite(mailer, ws, user, plain)
+    await _tell_about_seats(mailer, actor.user.email, change)
     return InvitedOut(**UserOut.model_validate(user).model_dump(), invite_sent=sent)
 
 
@@ -192,15 +256,29 @@ async def update_user(user_id: uuid.UUID, body: UserPatch, db: TenantDb, actor: 
 
 
 @router.post("/{user_id}/disable", response_model=UserOut)
-async def disable_user(user_id: uuid.UUID, db: TenantDb, actor: Manager) -> User:
+async def disable_user(
+    user_id: uuid.UUID, db: TenantDb, actor: Manager, body: DisableIn | None = None
+) -> User:
     target = await service.get_visible(db, actor, user_id)
-    return await service.set_status(db, actor, target, "disabled")
+    remove = bool(body and body.remove_from_bill)
+    user, _ = await service.set_status(db, actor, target, "disabled", remove_from_bill=remove)
+    return user
 
 
 @router.post("/{user_id}/enable", response_model=UserOut)
-async def enable_user(user_id: uuid.UUID, db: TenantDb, ws: WorkspaceDep, actor: Manager) -> User:
+async def enable_user(
+    user_id: uuid.UUID,
+    db: TenantDb,
+    actor: Manager,
+    mailer: MailerDep,
+    body: CostAgreement | None = None,
+) -> User:
     target = await service.get_visible(db, actor, user_id)
-    return await service.set_status(db, actor, target, "active", ws.user_limit)
+    agreed = body.agreed() if body else None
+    user, change = await service.set_status(db, actor, target, "active", confirm=agreed)
+    await db.commit()
+    await _tell_about_seats(mailer, actor.user.email, change)
+    return user
 
 
 @router.post("/{user_id}/temporary-password", response_model=TemporaryPasswordOut)

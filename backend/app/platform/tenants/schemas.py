@@ -57,6 +57,36 @@ class TenantOut(BaseModel):
     currency: str = "INR"
     billing_state: str = "trial"  # trial, trial_ended, paid, overdue
     days_left: int | None = None
+    paid_users: int | None = None
+    billed_users: int | None = None  # what the next bill counts
+    next_bill_on: date | None = None
+    next_bill_minor: int | None = None
+
+
+class SeatsIn(BaseModel):
+    """Paid users (None = the model is off) and the maximum (None = no ceiling)."""
+
+    paid_users: int | None = Field(default=None, ge=1, le=100_000)
+    user_limit: int | None = Field(default=None, ge=1, le=100_000)
+
+
+class SeatChangeOut(BaseModel):
+    at: datetime
+    action: str  # seats.added (Owner agreed), seats.removed, seats.staff_changed
+    by: str | None  # the company's user; None = Versync staff
+    before: int | None
+    after: int | None
+    price_per_user_minor: int | None
+
+
+class SeatsOut(BaseModel):
+    used: int
+    paid_users: int | None
+    billed_users: int | None
+    user_limit: int | None
+    next_bill_on: date | None
+    next_bill_minor: int | None
+    history: list[SeatChangeOut]
 
 
 class BillingIn(BaseModel):

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { AuditTable } from "@/components/app/audit-table";
 import { BillingSection } from "@/components/app/billing-section";
+import { SeatsSection } from "@/components/app/seats-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,17 +50,17 @@ export default function CompanyPage() {
     queryFn: async () => unwrap(await api.GET("/platform/audit", { params: { query: { target_id: id, limit: 50 } } })),
   });
   const users = useQuery({
-    queryKey: ["tenant-user-limit", id],
-    queryFn: async () => unwrap(await api.GET("/platform/tenants/{tenant_id}/user-limit", path)),
+    queryKey: ["tenant-seats", id],
+    queryFn: async () => unwrap(await api.GET("/platform/tenants/{tenant_id}/seats", path)),
   });
   const [name, setName] = useState<string | null>(null);
-  const [limit, setLimit] = useState<string | null>(null);
 
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["tenant", id] }),
       queryClient.invalidateQueries({ queryKey: ["tenants"] }),
       queryClient.invalidateQueries({ queryKey: ["audit", id] }),
+      queryClient.invalidateQueries({ queryKey: ["tenant-seats", id] }),
     ]);
 
   async function run(action: () => Promise<unknown>, success: string) {
@@ -168,52 +169,12 @@ export default function CompanyPage() {
         </p>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">Users</h2>
-        <form
-          className="flex max-w-md items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const text = (limit ?? "").trim();
-            const value = text === "" ? null : Number(text);
-            if (value !== null && (!Number.isInteger(value) || value < 1)) {
-              toast.error("Type a whole number of users, or leave it empty for no limit.");
-              return;
-            }
-            run(async () => {
-              const data = unwrap(await api.PUT("/platform/tenants/{tenant_id}/user-limit", { ...path, body: { user_limit: value } }));
-              queryClient.setQueryData(["tenant-user-limit", id], data);
-              setLimit(null);
-            }, value === null ? "No user limit." : `User limit set to ${value}.`);
-          }}
-        >
-          <Input
-            aria-label="User limit"
-            inputMode="numeric"
-            placeholder="No limit"
-            className="w-32"
-            value={limit ?? users.data?.user_limit?.toString() ?? ""}
-            onChange={(e) => setLimit(e.target.value)}
-          />
-          <Button type="submit" variant="outline" disabled={limit === null}>
-            Save
-          </Button>
-          {users.data && (
-            <span className="text-muted-foreground">
-              {users.data.used} in use{users.data.user_limit != null ? ` of ${users.data.user_limit}` : ""}
-            </span>
-          )}
-        </form>
-        <p className="text-xs text-muted-foreground">
-          Active users and pending invites count, the Owner included. Empty = no limit. Lowering it removes nobody: the company just
-          can&apos;t add anyone until it is under the limit.
-        </p>
-      </section>
+      <SeatsSection tenantId={id} seats={users.data} currency={t.currency} onSaved={refresh} />
 
       <BillingSection
-        key={`${t.plan}-${t.trial_ends_on}-${t.paid_until}-${t.price_per_user_minor}`}
+        key={`${t.plan}-${t.trial_ends_on}-${t.paid_until}-${t.price_per_user_minor}-${users.data?.billed_users}`}
         t={t}
-        users={users.data ? (users.data.user_limit ?? users.data.used) : null}
+        users={users.data ? (users.data.billed_users ?? users.data.user_limit ?? users.data.used) : null}
         onSaved={refresh}
       />
 

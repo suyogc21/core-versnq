@@ -15,38 +15,19 @@ from app.modules.auth.service import INVITE_TTL, issue_link_token, revoke_all_se
 from app.modules.roles.models import Role
 from app.modules.teams.service import visible_user_ids
 from app.modules.users.models import User
+from app.modules.users.seats import (  # noqa: F401  (users_used, UserLimitReached: re-exported)
+    Confirm,
+    SeatChange,
+    UserLimitReached,
+    release_seat,
+    take_seat,
+    users_used,
+)
 
 
 class LastOwner(Conflict):
     def __init__(self):
         super().__init__("A workspace must keep at least one active Owner")
-
-
-class UserLimitReached(Conflict):
-    def __init__(self, limit: int):
-        super().__init__(
-            f"Your plan has {limit} users. To add someone, disable a user who has left, "
-            "or ask Versync for more users."
-        )
-
-
-async def users_used(db: AsyncSession) -> int:
-    """People using the company: active users and pending invites (API-key users don't count)."""
-    return (
-        await db.scalar(
-            select(func.count()).select_from(User).where(User.status.in_(("active", "invited")))
-        )
-        or 0
-    )
-
-
-async def _room_for_one(db: AsyncSession, tenant_id: uuid.UUID, limit: int | None) -> None:
-    if limit is None:
-        return
-    # one at a time per company, so two invites at once can't both take the last place
-    await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"user-limit:{tenant_id}"))))
-    if await users_used(db) >= limit:
-        raise UserLimitReached(limit)
 
 
 def _snap(u: User) -> dict:
@@ -144,10 +125,10 @@ async def invite(
     email: str,
     name: str,
     role_id: uuid.UUID,
-    user_limit: int | None = None,
-) -> tuple[User, str]:
+    confirm: Confirm | None = None,
+) -> tuple[User, str, SeatChange | None]:
     role = await _assignable_role(db, actor, role_id)
-    await _room_for_one(db, actor.user.tenant_id, user_limit)
+    change = await take_seat(db, actor, actor.user.tenant_id, confirm)
     user = User(
         tenant_id=actor.user.tenant_id, email=email, name=name, status="invited", role_id=role.id
     )
@@ -158,7 +139,7 @@ async def invite(
         raise Conflict("A user with this email already exists") from None
     plain = await issue_link_token(db, user.tenant_id, user.id, "invite", INVITE_TTL)
     await _audit(db, actor, "user.invited", user)
-    return user, plain
+    return user, plain, change
 
 
 async def update(db: AsyncSession, actor: CurrentUser, target: User, changes: dict) -> User:
@@ -181,25 +162,36 @@ async def update(db: AsyncSession, actor: CurrentUser, target: User, changes: di
 
 
 async def set_status(
-    db: AsyncSession, actor: CurrentUser, target: User, status: str, user_limit: int | None = None
-) -> User:
+    db: AsyncSession,
+    actor: CurrentUser,
+    target: User,
+    status: str,
+    *,
+    confirm: Confirm | None = None,
+    remove_from_bill: bool = False,
+) -> tuple[User, SeatChange | None]:
     _not_self(actor, target)
     target_role = await _role_of(db, target)
     _can_touch(actor, target_role)
     if target.status == "invited":
         raise Conflict("This user has not accepted the invite yet")
     before = _snap(target)
+    change = None
+    was = target.status
     if status == "disabled":
         if target_role.key == "owner":
             await ensure_not_last_owner(db, target.id)
         await revoke_all_sessions(db, target.id)
     elif target.status != "active":
-        await _room_for_one(db, actor.user.tenant_id, user_limit)
+        change = await take_seat(db, actor, actor.user.tenant_id, confirm)
     target.status = status
     await _audit(
         db, actor, f"user.{'disabled' if status == 'disabled' else 'enabled'}", target, before
     )
-    return target
+    if status == "disabled" and was == "active":
+        await db.flush()  # the count below must not include them any more
+        await release_seat(db, actor, actor.user.tenant_id, remove_from_bill)
+    return target, change
 
 
 async def set_temporary_password(db: AsyncSession, actor: CurrentUser, target: User) -> str:

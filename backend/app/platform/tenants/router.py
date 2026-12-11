@@ -10,9 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.client_ip import client_ip
 from app.core.deps import get_platform_db
+from app.core.errors import Invalid
 from app.core.mailer import Email, Mailer, get_mailer
 from app.core.modules import module_states, set_module
 from app.core.tenancy import set_tenant_context
+from app.modules.audit.models import AuditLog
+from app.modules.audit.models import record as record_tenant_audit
+from app.modules.users.models import User
 from app.modules.users.service import users_used
 from app.platform import audit
 from app.platform.models import Tenant, TenantPayment
@@ -24,6 +28,9 @@ from app.platform.tenants.schemas import (
     AuditOut,
     BillingIn,
     InviteResult,
+    SeatChangeOut,
+    SeatsIn,
+    SeatsOut,
     TenantCreate,
     TenantCreated,
     TenantOut,
@@ -258,6 +265,7 @@ async def put_user_limit(
     """How many people the company may have (Suyog, Dec 10). Lowering it below today's count
     removes nobody: the company just can't add or re-enable anyone until it is under the limit."""
     tenant = await _tenant_or_404(db, tenant_id)
+    _limit_above_paid(tenant.paid_users, body.user_limit)
     before = {"user_limit": tenant.user_limit}
     tenant.user_limit = body.user_limit
     await audit.record(
@@ -273,6 +281,98 @@ async def put_user_limit(
     )
     await set_tenant_context(db, tenant.id)
     return UserLimitOut(used=await users_used(db), user_limit=tenant.user_limit)
+
+
+def _limit_above_paid(paid: int | None, limit: int | None) -> None:
+    if paid is not None and limit is not None and limit < paid:
+        raise Invalid(f"The maximum can't be below the {paid} paid users")
+
+
+# ---------- paid users (Suyog, Dec 11; docs/plans/seats-plan.md) ----------
+
+
+async def _seats_out(db, tenant: Tenant) -> SeatsOut:
+    await set_tenant_context(db, tenant.id)
+    rows = await db.scalars(
+        select(AuditLog)
+        .where(AuditLog.action.like("seats.%"))
+        .order_by(AuditLog.created_at.desc())
+        .limit(50)
+    )
+    names = {
+        u.id: u.name for u in await db.scalars(select(User).where(User.status != "integration"))
+    }
+    history = [
+        SeatChangeOut(
+            at=a.created_at,
+            action=a.action,
+            by=names.get(a.actor_id) if a.actor_id else None,
+            before=(a.before or {}).get("paid_users"),
+            after=(a.after or {}).get("paid_users"),
+            price_per_user_minor=(a.after or {}).get("price_per_user_minor"),
+        )
+        for a in rows
+    ]
+    return SeatsOut(
+        used=await users_used(db),
+        paid_users=tenant.paid_users,
+        billed_users=tenant.billed_users,
+        user_limit=tenant.user_limit,
+        next_bill_on=tenant.next_bill_on,
+        next_bill_minor=tenant.next_bill_minor,
+        history=history,
+    )
+
+
+@router.get("/tenants/{tenant_id}/seats", response_model=SeatsOut)
+async def get_seats(tenant_id: uuid.UUID, db: Db) -> SeatsOut:
+    return await _seats_out(db, await _tenant_or_404(db, tenant_id))
+
+
+@router.put("/tenants/{tenant_id}/seats", response_model=SeatsOut)
+async def put_seats(
+    tenant_id: uuid.UUID, body: SeatsIn, request: Request, db: Db, staff: Staff
+) -> SeatsOut:
+    """Paid users and the maximum. Staff are the final word: setting paid users also starts the
+    next bill's count again from that number. Empty paid users = the model is off."""
+    tenant = await _tenant_or_404(db, tenant_id)
+    _limit_above_paid(body.paid_users, body.user_limit)
+    before = {
+        "paid_users": tenant.paid_users,
+        "peak_paid_users": tenant.peak_paid_users,
+        "user_limit": tenant.user_limit,
+    }
+    if body.paid_users != tenant.paid_users:
+        tenant.peak_paid_users = body.paid_users
+    tenant.paid_users, tenant.user_limit = body.paid_users, body.user_limit
+    after = {
+        "paid_users": tenant.paid_users,
+        "peak_paid_users": tenant.peak_paid_users,
+        "user_limit": tenant.user_limit,
+    }
+    await audit.record(
+        db,
+        staff_id=staff.id,
+        action="tenant.seats_changed",
+        target_type="tenant",
+        target_id=tenant.id,
+        tenant_slug=tenant.slug,
+        before=before,
+        after=after,
+        ip=_ip(request),
+    )
+    await set_tenant_context(db, tenant.id)
+    await record_tenant_audit(
+        db,
+        tenant_id=tenant.id,
+        actor_id=None,
+        action="seats.staff_changed",
+        entity_type="seats",
+        entity_id=tenant.id,
+        before=before,
+        after=after | {"price_per_user_minor": tenant.price_per_user_minor},
+    )
+    return await _seats_out(db, tenant)
 
 
 # ---------- Versync's own billing of the company (Suyog, Dec 11) ----------
@@ -339,6 +439,7 @@ async def record_payment(
     tenant.plan = "paid"
     if tenant.paid_until is None or body.covers_until > tenant.paid_until:
         tenant.paid_until = body.covers_until
+        tenant.peak_paid_users = tenant.paid_users  # a new period: its count starts again
     await set_tenant_context(db, tenant.id)
     payment = TenantPayment(
         tenant_id=tenant.id, currency=tenant.currency, staff_id=staff.id, **body.model_dump()

@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app/app-shell";
+import { agree, type SeatQuestion, SeatConfirmDialog, SeatSummary, seatQuestion, useSeats } from "@/components/app/seats";
 import { Field } from "@/components/app/field";
 import { NativeSelect } from "@/components/app/native-select";
 import { Button } from "@/components/ui/button";
@@ -67,12 +68,9 @@ export default function UsersPage() {
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [paging, setPaging] = useState<Paging>({ page: 1, size: 50, sort: "name", dir: "asc" });
-  // How many people the plan allows (set by Versync); refreshed with the list ("users" key).
-  const limit = useQuery({
-    queryKey: ["users", "limit"],
-    queryFn: async () => unwrap(await api.GET("/api/v1/users/limit")),
-    enabled: manage,
-  });
+  // How many people the plan allows and pays for (set by Versync); refreshed with the list.
+  const limit = useSeats(manage);
+  const [enableAsk, setEnableAsk] = useState<{ user: Row; question: SeatQuestion } | null>(null);
   const full = limit.data?.limit != null && limit.data.used >= limit.data.limit;
   const [selection, setSelection] = useState<Selection>(emptySelection);
   const [inviting, setInviting] = useState(false);
@@ -115,16 +113,29 @@ export default function UsersPage() {
   const counts = Object.fromEntries(STATUS_VIEWS.map((v, i) => [v.key, countQueries[i].data?.total]));
 
   const action = useMutation({
-    mutationFn: async ({ user, kind }: { user: Row; kind: "disable" | "enable" | "resend" | "temp" | "reset2fa" }) => {
+    mutationFn: async ({
+      user,
+      kind,
+      removeFromBill,
+      agreed,
+    }: {
+      user: Row;
+      kind: "disable" | "enable" | "resend" | "temp" | "reset2fa";
+      removeFromBill?: boolean;
+      agreed?: SeatQuestion;
+    }) => {
       const path = { params: { path: { user_id: user.id } } };
       if (kind === "reset2fa") return unwrap(await api.POST("/api/v1/users/{user_id}/2fa/reset", path));
-      if (kind === "disable") return unwrap(await api.POST("/api/v1/users/{user_id}/disable", path));
-      if (kind === "enable") return unwrap(await api.POST("/api/v1/users/{user_id}/enable", path));
+      if (kind === "disable")
+        return unwrap(await api.POST("/api/v1/users/{user_id}/disable", { ...path, body: removeFromBill ? { remove_from_bill: true } : undefined }));
+      if (kind === "enable")
+        return unwrap(await api.POST("/api/v1/users/{user_id}/enable", { ...path, body: agreed ? agree(agreed) : undefined }));
       if (kind === "resend") return unwrap(await api.POST("/api/v1/users/{user_id}/resend-invite", path));
       return unwrap(await api.POST("/api/v1/users/{user_id}/temporary-password", path));
     },
     onSuccess: (data, { user, kind }) => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      setEnableAsk(null);
       if (kind === "disable") toast.success(`${user.name} is disabled and signed out everywhere.`);
       if (kind === "enable") toast.success(`${user.name} can sign in again.`);
       if (kind === "reset2fa") toast.success(`${user.name}'s authenticator app is removed. They sign in with an emailed code now.`);
@@ -134,8 +145,21 @@ export default function UsersPage() {
       }
       if (kind === "temp") setTempPassword({ name: user.name, password: (data as { temporary_password: string }).temporary_password });
     },
-    onError: (e) => toast.error((e as Error).message),
+    onError: (e, { user, kind }) => {
+      const question = kind === "enable" ? seatQuestion(e) : null;
+      if (question) setEnableAsk({ user, question });
+      else toast.error((e as Error).message);
+    },
   });
+
+  /** Disabling: the Owner of a paying company may also take the person off the bill. */
+  function disable(user: Row) {
+    const s = limit.data;
+    const paying = s?.paid_users != null && s.plan === "paid" && s.can_confirm;
+    const removeFromBill =
+      paying && window.confirm(`Also remove ${user.name} from your bill? Your next bill still counts the most users you had this month; it goes down from the bill after.`);
+    action.mutate({ user, kind: "disable", removeFromBill });
+  }
 
   /** Bulk: the same per-user call for each selected person; failures are reported, not hidden. */
   async function bulk(label: string, run: (u: Row) => Promise<unknown>) {
@@ -212,7 +236,7 @@ export default function UsersPage() {
                 {u.status === "disabled" ? (
                   <DropdownMenuItem onClick={() => action.mutate({ user: u, kind: "enable" })}>Enable</DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem variant="destructive" onClick={() => action.mutate({ user: u, kind: "disable" })}>
+                  <DropdownMenuItem variant="destructive" onClick={() => disable(u)}>
                     Disable
                   </DropdownMenuItem>
                 )}
@@ -233,11 +257,7 @@ export default function UsersPage() {
         actions={
           <>
             <Input data-table-search placeholder="Search name or email  ( / )" className="h-7 w-full sm:w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
-            {limit.data?.limit != null && (
-              <span className="whitespace-nowrap text-xs text-muted-foreground" title="Active users and pending invites. Ask Versync for more users.">
-                {limit.data.used} of {limit.data.limit} users
-              </span>
-            )}
+            {manage && <SeatSummary />}
             {manage && (
               <Button
                 size="sm"
@@ -353,6 +373,15 @@ export default function UsersPage() {
       />
 
       {inviting && <InviteDialog roles={roles.data ?? []} onClose={() => setInviting(false)} />}
+      {enableAsk && (
+        <SeatConfirmDialog
+          question={enableAsk.question}
+          who={enableAsk.user.name}
+          busy={action.isPending}
+          onCancel={() => setEnableAsk(null)}
+          onConfirm={() => action.mutate({ user: enableAsk.user, kind: "enable", agreed: enableAsk.question })}
+        />
+      )}
       {editing && <EditDialog user={editing} roles={roles.data ?? []} onClose={() => setEditing(null)} />}
       <Dialog open={Boolean(tempPassword)} onOpenChange={(open) => !open && setTempPassword(null)}>
         <DialogContent>
@@ -398,17 +427,39 @@ function InviteDialog({ roles, onClose }: { roles: Role[]; onClose: () => void }
   const queryClient = useQueryClient();
   const form = useForm<{ name: string; email: string; role_id: string }>();
   const { errors, isSubmitting } = form.formState;
-  const submit = form.handleSubmit(async (body) => {
+  const [question, setQuestion] = useState<SeatQuestion | null>(null);
+  const [agreeing, setAgreeing] = useState(false);
+  async function send(body: { name: string; email: string; role_id: string }, agreed?: SeatQuestion) {
     try {
-      const user = unwrap(await api.POST("/api/v1/users", { body }));
+      const user = unwrap(await api.POST("/api/v1/users", { body: { ...body, confirm_extra_cost: !!agreed, price_seen_minor: agreed?.price_per_user_minor ?? null } }));
       queryClient.invalidateQueries({ queryKey: ["users"] });
       if (user.invite_sent) toast.success(`Invite sent to ${user.email}.`);
       else toast.error("User added, but the invite email could not be sent. Use 'Resend invite'.");
       onClose();
     } catch (e) {
-      form.setError("email", { message: (e as Error).message });
+      const q = seatQuestion(e);
+      if (q) setQuestion(q); // the Owner agrees to the cost first (or to a changed price)
+      else {
+        setQuestion(null);
+        form.setError("email", { message: (e as Error).message });
+      }
     }
-  });
+  }
+  const submit = form.handleSubmit((body) => send(body));
+  if (question)
+    return (
+      <SeatConfirmDialog
+        question={question}
+        who={form.getValues("name") || "this person"}
+        busy={agreeing}
+        onCancel={onClose}
+        onConfirm={async () => {
+          setAgreeing(true);
+          await send(form.getValues(), question);
+          setAgreeing(false);
+        }}
+      />
+    );
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
