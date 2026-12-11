@@ -8258,6 +8258,23 @@ export interface paths {
         patch: operations["platform-tenants-update_tenant"];
         trace?: never;
     };
+    "/platform/tenants/{tenant_id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Billing */
+        put: operations["platform-tenants-put_billing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/tenants/{tenant_id}/modules": {
         parameters: {
             query?: never;
@@ -8293,6 +8310,28 @@ export interface paths {
          * @description Lost phone: remove a company Owner's authenticator app (go-live G-4). Audited.
          */
         post: operations["platform-tenants-reset_owner_two_factor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{tenant_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["platform-tenants-list_payments"];
+        put?: never;
+        /**
+         * Record Payment
+         * @description A payment the company made (UPI, bank…). The company becomes paid up to covers_until
+         *     (never moved back by an older payment).
+         */
+        post: operations["platform-tenants-record_payment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9029,6 +9068,20 @@ export interface components {
             overdue_minor: number;
             /** Paid Minor */
             paid_minor: number;
+        };
+        /** BillingIn */
+        BillingIn: {
+            /** Paid Until */
+            paid_until?: string | null;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "trial" | "paid";
+            /** Price Per User Minor */
+            price_per_user_minor?: number | null;
+            /** Trial Ends On */
+            trial_ends_on?: string | null;
         };
         /** BoardColumn */
         BoardColumn: {
@@ -16987,14 +17040,31 @@ export interface components {
             slug: string;
             /** Timezone */
             timezone: string;
+            /**
+             * Trial Days
+             * @default 14
+             */
+            trial_days: number;
         };
         /** TenantCreated */
         TenantCreated: {
+            /**
+             * Billing State
+             * @default trial
+             */
+            billing_state: string;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Currency
+             * @default INR
+             */
+            currency: string;
+            /** Days Left */
+            days_left?: number | null;
             /**
              * Id
              * Format: uuid
@@ -17006,18 +17076,43 @@ export interface components {
             invite_sent: boolean;
             /** Name */
             name: string;
+            /** Paid Until */
+            paid_until?: string | null;
+            /**
+             * Plan
+             * @default trial
+             */
+            plan: string;
+            /** Price Per User Minor */
+            price_per_user_minor?: number | null;
             /** Slug */
             slug: string;
             /** Status */
             status: string;
+            /** Trial Ends On */
+            trial_ends_on?: string | null;
+            /** User Limit */
+            user_limit?: number | null;
         };
         /** TenantOut */
         TenantOut: {
+            /**
+             * Billing State
+             * @default trial
+             */
+            billing_state: string;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Currency
+             * @default INR
+             */
+            currency: string;
+            /** Days Left */
+            days_left?: number | null;
             /**
              * Id
              * Format: uuid
@@ -17027,10 +17122,76 @@ export interface components {
             industry_pack: string;
             /** Name */
             name: string;
+            /** Paid Until */
+            paid_until?: string | null;
+            /**
+             * Plan
+             * @default trial
+             */
+            plan: string;
+            /** Price Per User Minor */
+            price_per_user_minor?: number | null;
             /** Slug */
             slug: string;
             /** Status */
             status: string;
+            /** Trial Ends On */
+            trial_ends_on?: string | null;
+            /** User Limit */
+            user_limit?: number | null;
+        };
+        /** TenantPaymentIn */
+        TenantPaymentIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Covers Until
+             * Format: date
+             */
+            covers_until: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "upi" | "bank" | "card" | "cash" | "other";
+            /** Note */
+            note?: string | null;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+        };
+        /** TenantPaymentOut */
+        TenantPaymentOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Covers Until
+             * Format: date
+             */
+            covers_until: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Method */
+            method: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
         };
         /** TenantRef */
         TenantRef: {
@@ -36670,6 +36831,41 @@ export interface operations {
             };
         };
     };
+    "platform-tenants-put_billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     "platform-tenants-get_modules": {
         parameters: {
             query?: never;
@@ -36763,6 +36959,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "platform-tenants-list_payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantPaymentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    "platform-tenants-record_payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantPaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantPaymentOut"];
+                };
             };
             /** @description Validation Error */
             422: {

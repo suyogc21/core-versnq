@@ -53,6 +53,13 @@ async def rescore_job(ctx, tenant_id: str) -> int:
     return await rescore_tenant(uuid.UUID(tenant_id))
 
 
+async def billing_digest_job(ctx) -> dict:
+    """09:00 in India: trials and payments that need staff attention (Dec 11)."""
+    from app.platform.billing import send_digest
+
+    return {"listed": await send_digest()}
+
+
 async def nightly_job(ctx) -> dict:
     """Once a night: engagement windows move, today() formulas move, owners get a task for
     documents still missing, files that lost their record are removed from disk, and money:

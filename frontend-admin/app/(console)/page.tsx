@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PlanBadge } from "@/components/app/plan-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
@@ -77,6 +78,7 @@ export default function CompaniesPage() {
                 <TableHead>Address</TableHead>
                 <TableHead>Industry pack</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Plan</TableHead>
                 <TableHead>Created</TableHead>
               </TableRow>
             </TableHeader>
@@ -95,12 +97,15 @@ export default function CompaniesPage() {
                       {t.status}
                     </Badge>
                   </TableCell>
+                  <TableCell>
+                    <PlanBadge t={t} />
+                  </TableCell>
                   <TableCell className="text-muted-foreground">{new Date(t.created_at).toLocaleDateString()}</TableCell>
                 </TableRow>
               ))}
               {companies.data?.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     No companies match.
                   </TableCell>
                 </TableRow>
@@ -135,6 +140,7 @@ type CreateForm = {
   default_country: string;
   owner_name: string;
   owner_email: string;
+  trial_days: number;
 };
 
 function CreateCompanyDialog({ onClose }: { onClose: () => void }) {
@@ -142,7 +148,7 @@ function CreateCompanyDialog({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const packs = useQuery({ queryKey: ["packs"], queryFn: async () => unwrap(await api.GET("/platform/packs")) });
   const form = useForm<CreateForm>({
-    defaultValues: { industry_pack: "generic", timezone: "Asia/Kolkata", default_country: "IN" },
+    defaultValues: { industry_pack: "generic", timezone: "Asia/Kolkata", default_country: "IN", trial_days: 14 },
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -209,6 +215,14 @@ function CreateCompanyDialog({ onClose }: { onClose: () => void }) {
             type="email"
             error={errors.owner_email?.message}
             {...form.register("owner_email", { required: "Enter the Owner's email" })}
+          />
+          <Field
+            id="trial_days"
+            label="Trial days"
+            type="number"
+            hint="0 = no end date. You can change it later on the company page."
+            error={errors.trial_days?.message}
+            {...form.register("trial_days", { valueAsNumber: true, min: { value: 0, message: "0 or more" }, max: { value: 365, message: "At most 365" } })}
           />
           {errors.root && <p className="text-xs text-destructive">{errors.root.message}</p>}
           <DialogFooter>

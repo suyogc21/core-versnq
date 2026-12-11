@@ -1,7 +1,7 @@
 """One-step tenant provisioning and tenant management by Versync staff."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +17,7 @@ from app.modules.roles.permissions import DEFAULT_GRANTS
 from app.modules.settings.models import TenantSettings
 from app.modules.users.models import User
 from app.platform import audit
-from app.platform.models import Tenant
+from app.platform.models import Tenant, india_today
 from app.platform.packs import load_pack
 from app.platform.tenants.schemas import TenantCreate
 
@@ -90,6 +90,8 @@ async def provision_tenant(
         status="active",
         industry_pack=data.industry_pack,
         created_by_staff_id=staff_id,
+        plan="trial",
+        trial_ends_on=india_today() + timedelta(days=data.trial_days) if data.trial_days else None,
     )
     db.add(tenant)
     await db.flush()  # duplicate slug fails here

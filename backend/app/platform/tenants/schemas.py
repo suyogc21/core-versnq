@@ -1,5 +1,6 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -16,6 +17,7 @@ class TenantCreate(BaseModel):
     default_country: str = Field(pattern=r"^[A-Z]{2}$")
     owner_name: str = Field(min_length=1, max_length=200)
     owner_email: EmailStr
+    trial_days: int = Field(default=14, ge=0, le=365)  # 0 = no end date
 
     @field_validator("slug")
     @classmethod
@@ -46,6 +48,42 @@ class TenantOut(BaseModel):
     slug: str
     status: str
     industry_pack: str
+    created_at: datetime
+    user_limit: int | None = None
+    plan: str = "trial"
+    trial_ends_on: date | None = None
+    paid_until: date | None = None
+    price_per_user_minor: int | None = None
+    currency: str = "INR"
+    billing_state: str = "trial"  # trial, trial_ended, paid, overdue
+    days_left: int | None = None
+
+
+class BillingIn(BaseModel):
+    plan: Literal["trial", "paid"]
+    trial_ends_on: date | None = None
+    paid_until: date | None = None
+    price_per_user_minor: int | None = Field(default=None, ge=0, le=100_000_000)
+
+
+class TenantPaymentIn(BaseModel):
+    paid_on: date
+    amount_minor: int = Field(gt=0, le=10_000_000_000)
+    method: Literal["upi", "bank", "card", "cash", "other"]
+    covers_until: date  # the company is paid up to this date
+    note: str | None = Field(default=None, max_length=500)
+
+
+class TenantPaymentOut(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: uuid.UUID
+    paid_on: date
+    amount_minor: int
+    currency: str
+    method: str
+    covers_until: date
+    note: str | None
     created_at: datetime
 
 

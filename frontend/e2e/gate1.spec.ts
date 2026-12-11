@@ -54,9 +54,23 @@ test("a new company goes from creation to a working, permission-limited team", a
 
   // 3a. Staff cap the company at 2 users (Dec 10): the Owner + the invite fill it.
   await staff.getByLabel("User limit").fill("2");
-  await staff.getByRole("button", { name: "Save" }).click();
+  await staff.getByRole("button", { name: "Save", exact: true }).click();
   await expect(staff.getByText("2 in use of 2")).toBeVisible();
   await expect(staff.getByText("tenant.user_limit_changed")).toBeVisible();
+  // 3b. Trials and payments (Dec 11): a new company is on a 14-day trial; staff set the price
+  // and record a payment, and it becomes paid.
+  const billing = staff.getByRole("region", { name: "Billing" });
+  await expect(billing.locator("[data-plan]")).toHaveText("Trial: 14 days left");
+  await billing.getByLabel("Price per user (₹/month)").fill("399");
+  await billing.getByRole("button", { name: "Save plan" }).click();
+  await expect(billing.getByText("2 users × ₹399 = ₹798 a month")).toBeVisible();
+  await expect(billing.getByLabel("Amount (₹)")).toHaveValue("798");
+  await billing.getByRole("button", { name: "Record payment" }).click();
+  await expect(billing.locator("[data-plan]")).toHaveText(/^Paid/);
+  await expect(billing.getByRole("cell", { name: "₹798" })).toBeVisible();
+  await staff.getByRole("link", { name: "← Companies" }).click();
+  await expect(staff.getByRole("row", { name: /Northwind Learning/ }).locator("[data-plan]")).toHaveText(/^Paid/);
+
   await owner.reload();
   await expect(owner.getByText("2 of 2 users", { exact: true })).toBeVisible();
   await expect(owner.getByRole("button", { name: "Invite user" })).toBeDisabled();

@@ -1875,6 +1875,60 @@
         "title": "Balance",
         "type": "object"
       },
+      "BillingIn": {
+        "properties": {
+          "paid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Until"
+          },
+          "plan": {
+            "enum": [
+              "trial",
+              "paid"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "price_per_user_minor": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per User Minor"
+          },
+          "trial_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends On"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "title": "BillingIn",
+        "type": "object"
+      },
       "BoardColumn": {
         "properties": {
           "amount_minor": {
@@ -25023,6 +25077,13 @@
           "timezone": {
             "title": "Timezone",
             "type": "string"
+          },
+          "trial_days": {
+            "default": 14,
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Trial Days",
+            "type": "integer"
           }
         },
         "required": [
@@ -25039,10 +25100,31 @@
       },
       "TenantCreated": {
         "properties": {
+          "billing_state": {
+            "default": "trial",
+            "title": "Billing State",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "currency": {
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
           },
           "id": {
             "format": "uuid",
@@ -25061,6 +25143,34 @@
             "title": "Name",
             "type": "string"
           },
+          "paid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Until"
+          },
+          "plan": {
+            "default": "trial",
+            "title": "Plan",
+            "type": "string"
+          },
+          "price_per_user_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per User Minor"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -25068,6 +25178,29 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "trial_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends On"
+          },
+          "user_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Limit"
           }
         },
         "required": [
@@ -25084,10 +25217,31 @@
       },
       "TenantOut": {
         "properties": {
+          "billing_state": {
+            "default": "trial",
+            "title": "Billing State",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "currency": {
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
           },
           "id": {
             "format": "uuid",
@@ -25102,6 +25256,34 @@
             "title": "Name",
             "type": "string"
           },
+          "paid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Until"
+          },
+          "plan": {
+            "default": "trial",
+            "title": "Plan",
+            "type": "string"
+          },
+          "price_per_user_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per User Minor"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -25109,6 +25291,29 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "trial_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends On"
+          },
+          "user_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Limit"
           }
         },
         "required": [
@@ -25120,6 +25325,116 @@
           "created_at"
         ],
         "title": "TenantOut",
+        "type": "object"
+      },
+      "TenantPaymentIn": {
+        "properties": {
+          "amount_minor": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 10000000000.0,
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "covers_until": {
+            "format": "date",
+            "title": "Covers Until",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "upi",
+              "bank",
+              "card",
+              "cash",
+              "other"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paid_on",
+          "amount_minor",
+          "method",
+          "covers_until"
+        ],
+        "title": "TenantPaymentIn",
+        "type": "object"
+      },
+      "TenantPaymentOut": {
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "covers_until": {
+            "format": "date",
+            "title": "Covers Until",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "paid_on",
+          "amount_minor",
+          "currency",
+          "method",
+          "covers_until",
+          "note",
+          "created_at"
+        ],
+        "title": "TenantPaymentOut",
         "type": "object"
       },
       "TenantRef": {
@@ -59630,6 +59945,64 @@
         ]
       }
     },
+    "/platform/tenants/{tenant_id}/billing": {
+      "put": {
+        "operationId": "platform-tenants-put_billing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Billing",
+        "tags": [
+          "platform-tenants"
+        ]
+      }
+    },
     "/platform/tenants/{tenant_id}/modules": {
       "get": {
         "operationId": "platform-tenants-get_modules",
@@ -59794,6 +60167,115 @@
           }
         ],
         "summary": "Reset Owner Two Factor",
+        "tags": [
+          "platform-tenants"
+        ]
+      }
+    },
+    "/platform/tenants/{tenant_id}/payments": {
+      "get": {
+        "operationId": "platform-tenants-list_payments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TenantPaymentOut"
+                  },
+                  "title": "Response Platform-Tenants-List Payments",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Payments",
+        "tags": [
+          "platform-tenants"
+        ]
+      },
+      "post": {
+        "description": "A payment the company made (UPI, bank\u2026). The company becomes paid up to covers_until\n(never moved back by an older payment).",
+        "operationId": "platform-tenants-record_payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Payment",
         "tags": [
           "platform-tenants"
         ]

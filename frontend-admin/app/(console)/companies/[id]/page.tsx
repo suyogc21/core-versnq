@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { AuditTable } from "@/components/app/audit-table";
+import { BillingSection } from "@/components/app/billing-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -208,6 +209,13 @@ export default function CompanyPage() {
           can&apos;t add anyone until it is under the limit.
         </p>
       </section>
+
+      <BillingSection
+        key={`${t.plan}-${t.trial_ends_on}-${t.paid_until}-${t.price_per_user_minor}`}
+        t={t}
+        users={users.data ? (users.data.user_limit ?? users.data.used) : null}
+        onSaved={refresh}
+      />
 
       <section className="space-y-2">
         <h2 className="font-semibold">Modules</h2>

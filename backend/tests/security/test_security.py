@@ -131,7 +131,9 @@ async def test_signing_out_a_person_or_everyone_works_at_once(client_for):
 async def test_my_devices_and_signing_one_out(client_for):
     tenant_id, c, _ = await _company(client_for)
     _, email = await make_user(tenant_id)
+    c.headers["user-agent"] = "Mozilla/5.0 (Linux; Android 9) VersnqCoreApp/0.7.0"  # the app
     phone = await sign_in(c, email, PASSWORD)
+    del c.headers["user-agent"]
     laptop = await sign_in(c, email, PASSWORD)
     headers = {**bearer(laptop.json()["access_token"]),
                "Cookie": f"user_refresh={laptop.cookies['user_refresh']}"}  # fmt: skip

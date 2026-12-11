@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,17 +15,20 @@ from app.core.modules import module_states, set_module
 from app.core.tenancy import set_tenant_context
 from app.modules.users.service import users_used
 from app.platform import audit
-from app.platform.models import Tenant
+from app.platform.models import Tenant, TenantPayment
 from app.platform.packs import available_packs, load_pack
 from app.platform.staff.models import PlatformStaff
 from app.platform.staff.router import current_staff
 from app.platform.tenants import service
 from app.platform.tenants.schemas import (
     AuditOut,
+    BillingIn,
     InviteResult,
     TenantCreate,
     TenantCreated,
     TenantOut,
+    TenantPaymentIn,
+    TenantPaymentOut,
     TenantUpdate,
 )
 
@@ -269,3 +273,88 @@ async def put_user_limit(
     )
     await set_tenant_context(db, tenant.id)
     return UserLimitOut(used=await users_used(db), user_limit=tenant.user_limit)
+
+
+# ---------- Versync's own billing of the company (Suyog, Dec 11) ----------
+# Kept by staff; nothing is charged, emailed to the company or switched off automatically.
+
+
+def _billing(t: Tenant) -> dict:
+    return {
+        "plan": t.plan,
+        "trial_ends_on": t.trial_ends_on.isoformat() if t.trial_ends_on else None,
+        "paid_until": t.paid_until.isoformat() if t.paid_until else None,
+        "price_per_user_minor": t.price_per_user_minor,
+    }
+
+
+@router.put("/tenants/{tenant_id}/billing", response_model=TenantOut)
+async def put_billing(
+    tenant_id: uuid.UUID, body: BillingIn, request: Request, db: Db, staff: Staff
+) -> Tenant:
+    tenant = await _tenant_or_404(db, tenant_id)
+    before = _billing(tenant)
+    tenant.plan = body.plan
+    tenant.trial_ends_on = body.trial_ends_on
+    tenant.paid_until = body.paid_until
+    tenant.price_per_user_minor = body.price_per_user_minor
+    await audit.record(
+        db,
+        staff_id=staff.id,
+        action="tenant.billing_changed",
+        target_type="tenant",
+        target_id=tenant.id,
+        tenant_slug=tenant.slug,
+        before=before,
+        after=_billing(tenant),
+        ip=_ip(request),
+    )
+    return tenant
+
+
+@router.get("/tenants/{tenant_id}/payments", response_model=list[TenantPaymentOut])
+async def list_payments(tenant_id: uuid.UUID, db: Db) -> list[TenantPayment]:
+    tenant = await _tenant_or_404(db, tenant_id)
+    await set_tenant_context(db, tenant.id)
+    rows = await db.scalars(
+        select(TenantPayment).order_by(
+            TenantPayment.paid_on.desc(), TenantPayment.created_at.desc()
+        )
+    )
+    return list(rows)
+
+
+@router.post(
+    "/tenants/{tenant_id}/payments",
+    response_model=TenantPaymentOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def record_payment(
+    tenant_id: uuid.UUID, body: TenantPaymentIn, request: Request, db: Db, staff: Staff
+) -> TenantPayment:
+    """A payment the company made (UPI, bank…). The company becomes paid up to covers_until
+    (never moved back by an older payment)."""
+    tenant = await _tenant_or_404(db, tenant_id)
+    before = _billing(tenant)
+    tenant.plan = "paid"
+    if tenant.paid_until is None or body.covers_until > tenant.paid_until:
+        tenant.paid_until = body.covers_until
+    await set_tenant_context(db, tenant.id)
+    payment = TenantPayment(
+        tenant_id=tenant.id, currency=tenant.currency, staff_id=staff.id, **body.model_dump()
+    )
+    db.add(payment)
+    await db.flush()
+    await audit.record(
+        db,
+        staff_id=staff.id,
+        action="tenant.payment_recorded",
+        target_type="tenant",
+        target_id=tenant.id,
+        tenant_slug=tenant.slug,
+        before=before,
+        after=_billing(tenant)
+        | {"amount_minor": body.amount_minor, "paid_on": body.paid_on.isoformat()},
+        ip=_ip(request),
+    )
+    return payment

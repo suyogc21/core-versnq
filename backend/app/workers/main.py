@@ -4,6 +4,7 @@ from arq.connections import RedisSettings
 from app.core.config import get_settings
 from app.workers.jobs import (
     automation_job,
+    billing_digest_job,
     call_recordings_job,
     campaigns_job,
     crm_pull_job,
@@ -94,6 +95,7 @@ class WorkerSettings:
         cron(newsletters_job, second={10, 40}, unique=True),  # every 30 seconds (batch 5b)
         cron(mailboxes_job, second=25, unique=True),
         cron(nightly_job, hour=21, minute=30, second=10),  # 03:00 in India
+        cron(billing_digest_job, hour=3, minute=30, second=0, unique=True),  # 09:00 in India
         cron(whatsapp_health_job, hour=2, minute=0, second=40),  # 07:30 in India
     ]
     max_tries = 3
