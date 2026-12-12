@@ -213,6 +213,12 @@ export function NewDealDialog({ lead, pipelineId, onClose }: { lead?: LeadHit; p
                   </button>
                 ))}
                 {q.trim().length >= 2 && hits.length === 0 && <p className="text-xs text-muted-foreground">No match.</p>}
+                {/* the button stays off until someone is picked: say so (Dec 12) */}
+                {(q.trim().length < 2 || hits.length > 0) && (
+                  <p className="text-xs text-muted-foreground">
+                    {hits.length > 0 ? `Click a name above to choose the ${label("lead").toLowerCase()}.` : `Type a name or number, then click the ${label("lead").toLowerCase()} in the list.`}
+                  </p>
+                )}
               </>
             )}
           </div>
@@ -248,7 +254,11 @@ export function NewDealDialog({ lead, pipelineId, onClose }: { lead?: LeadHit; p
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!chosen || !pipeline || amount === null || busy}>
+            <Button
+              type="submit"
+              disabled={!chosen || !pipeline || amount === null || busy}
+              title={!chosen ? `Choose the ${label("lead").toLowerCase()} first` : undefined}
+            >
               Add deal
             </Button>
           </DialogFooter>

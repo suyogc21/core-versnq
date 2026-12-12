@@ -207,8 +207,9 @@ export function Facts({ lead, showStage = true }: { lead: Lead; showStage?: bool
   );
 }
 
-/** A lead's built-in and custom values, in the company's layout sections (step 8). Empty
- * values and fields hidden from this person are left out. */
+/** A lead's built-in and custom values, in the company's layout sections (step 8). Custom
+ * fields always show ("—" when empty), so a new field is visible at once (Dec 12); empty
+ * built-in values and fields hidden from this person are left out. */
 export function layoutRows(layout: Layout | undefined, fields: FieldDef[], lead: Lead): [string, [string, string][]][] {
   const byKey = new Map(fields.map((f) => [`cf.${f.key}`, f]));
   const builtinLabel = new Map((layout?.fields ?? []).filter((f) => f.builtin).map((f) => [f.key, f.label]));
@@ -220,7 +221,11 @@ export function layoutRows(layout: Layout | undefined, fields: FieldDef[], lead:
       s.fields.flatMap((key): [string, string][] => {
         if (accessOf(layout, key) === "hidden") return [];
         const f = byKey.get(key);
-        if (f) return values[f.key] === undefined || values[f.key] === null ? [] : [[f.label, fieldValue(f, values[f.key])]];
+        if (f) {
+          const v = values[f.key];
+          const empty = v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
+          return [[f.label, empty ? "—" : fieldValue(f, v)]];
+        }
         const v = (lead as Record<string, unknown>)[key];
         return v ? [[builtinLabel.get(key) ?? key, String(v)]] : [];
       }),

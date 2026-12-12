@@ -165,7 +165,10 @@ function LeadsList() {
   const sourceById = useMemo(() => new Map((sources.data ?? []).map((s) => [s.id, s.name])), [sources.data]);
   const layout = useLayout("lead");
   // columns and filters leave out fields this person may not see (step 8)
-  const selectFields = (fields.data ?? []).filter((f) => (f.type === "select" || f.type === "multi_select") && accessOf(layout.data, `cf.${f.key}`) !== "hidden");
+  const visibleFields = (fields.data ?? []).filter((f) => accessOf(layout.data, `cf.${f.key}`) !== "hidden");
+  const selectFields = visibleFields.filter((f) => f.type === "select" || f.type === "multi_select");
+  // every other custom field (text, number, date…) can be shown as a column too (Dec 12)
+  const otherFields = visibleFields.filter((f) => f.type !== "select" && f.type !== "multi_select");
 
   const columns: Column<Lead>[] = [
     {
@@ -216,6 +219,14 @@ function LeadsList() {
         key: `cf.${f.key}`,
         label: f.label,
         hiddenByDefault: i > 0,
+        cell: (l) => <span className="text-muted-foreground">{fieldValue(f, (l.custom_fields as Record<string, unknown>)[f.key])}</span>,
+      }),
+    ),
+    ...otherFields.map(
+      (f): Column<Lead> => ({
+        key: `cf.${f.key}`,
+        label: f.label,
+        hiddenByDefault: true,
         cell: (l) => <span className="text-muted-foreground">{fieldValue(f, (l.custom_fields as Record<string, unknown>)[f.key])}</span>,
       }),
     ),

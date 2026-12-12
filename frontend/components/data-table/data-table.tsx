@@ -24,7 +24,9 @@ export type Selection = { ids: Set<string>; allMatching: boolean };
 export const emptySelection = (): Selection => ({ ids: new Set(), allMatching: false });
 
 type Density = "compact" | "comfortable";
-type Prefs = { hidden: string[]; density: Density };
+/** hidden: columns the person turned off; shown: hidden-by-default columns they turned on. A
+ * hidden-by-default column that arrives later (a custom field) stays off until turned on. */
+type Prefs = { hidden: string[]; shown?: string[]; density: Density };
 
 /** Column choices and density, remembered per person and per list (in this browser). */
 export function useTablePrefs(tableKey: string, columns: Column<unknown>[]) {
@@ -46,11 +48,17 @@ export function useTablePrefs(tableKey: string, columns: Column<unknown>[]) {
       /* private mode etc.: the choice just isn't remembered */
     }
   };
+  const shown = prefs.shown ?? [];
+  const hidden = new Set([...prefs.hidden, ...columns.filter((c) => c.hiddenByDefault && !shown.includes(c.key)).map((c) => c.key)]);
   return {
-    hidden: new Set(prefs.hidden),
+    hidden,
     density: prefs.density,
     toggleColumn: (key: string) =>
-      update({ ...prefs, hidden: prefs.hidden.includes(key) ? prefs.hidden.filter((k) => k !== key) : [...prefs.hidden, key] }),
+      update(
+        hidden.has(key)
+          ? { ...prefs, hidden: prefs.hidden.filter((k) => k !== key), shown: [...shown.filter((k) => k !== key), key] }
+          : { ...prefs, hidden: [...prefs.hidden, key], shown: shown.filter((k) => k !== key) },
+      ),
     setDensity: (density: Density) => update({ ...prefs, density }),
   };
 }
