@@ -24,6 +24,8 @@ import { useWorkspaceSettings } from "@/lib/settings";
  * One form to log what happened and set the next follow-up (one-step logging, #21).
  * Logging completes the lead's due follow-up; open leads must get the next one.
  */
+type Outcome = { value: string; label: string; no_follow_up?: boolean };
+
 export function LogActivityForm({
   lead,
   type,
@@ -45,13 +47,18 @@ export function LogActivityForm({
   const [saving, setSaving] = useState(false);
   const loggable = (types.data ?? []).filter((t) => t.is_loggable && t.is_active);
   const kind = loggable.find((t) => t.key === type) ?? loggable[0];
-  const needsFollowUp = lead.is_open && (settings.data?.follow_up_required ?? true);
+  // No follow-up after a note, or after an outcome that ends the conversation (Dec 12)
+  const outcome = ((kind?.fields as FieldDef[] | undefined)?.find((f) => f.key === "disposition")?.options as Outcome[] | undefined)?.find(
+    (o) => o.value === data.disposition,
+  );
+  const ending = !!outcome?.no_follow_up;
+  const needsFollowUp = lead.is_open && (settings.data?.follow_up_required ?? true) && kind?.key !== "note" && !ending;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!kind) return;
     setError(null);
-    if (needsFollowUp && !followUp) return setError("Set the next follow-up — every open lead needs one");
+    if (needsFollowUp && !followUp) return setError("Set the next follow-up");
     setSaving(true);
     try {
       const result = unwrap(
@@ -64,7 +71,7 @@ export function LogActivityForm({
             data: Object.fromEntries(
               Object.entries(data).filter(([k, v]) => v !== null && v !== "" && (kind.fields as FieldDef[]).some((f) => f.key === k)),
             ),
-            next_follow_up_at: lead.is_open ? fromLocalInput(followUp) : null,
+            next_follow_up_at: lead.is_open && !ending ? fromLocalInput(followUp) : null,
           },
         }),
       );
@@ -105,7 +112,10 @@ export function LogActivityForm({
                 <button
                   key={o.value}
                   type="button"
-                  onClick={() => setData({ ...data, disposition: o.value })}
+                  onClick={() => {
+                    setData({ ...data, disposition: o.value });
+                    setError(null);
+                  }}
                   className={`rounded-full border px-2.5 py-0.5 text-xs ${data.disposition === o.value ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
                 >
                   {o.label}
@@ -124,9 +134,11 @@ export function LogActivityForm({
         onChange={(e) => setBody(e.target.value)}
         rows={2}
       />
-      {lead.is_open && (
+      {lead.is_open && !ending && (
         <div className="space-y-1.5">
-          <Label htmlFor={`fu-${lead.id}`}>Next follow-up{needsFollowUp && " *"}</Label>
+          <Label htmlFor={`fu-${lead.id}`}>
+            Next follow-up{needsFollowUp ? " *" : <span className="font-normal text-muted-foreground"> (optional)</span>}
+          </Label>
           <div className="flex flex-wrap items-center gap-1.5">
             <Input
               id={`fu-${lead.id}`}

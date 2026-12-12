@@ -54,14 +54,14 @@ export type Person = { email: string; password: string; id: string };
 
 /** A company with an Owner, a manager with one rep, and a rep on another team. `modules`: switches
  * that are off by default to turn on (e.g. outreach). */
-export async function companyWithTeams(slug: string, modules: string[] = []) {
+export async function companyWithTeams(slug: string, modules: string[] = [], pack = "generic") {
   const staffCtx = await request.newContext();
   const staff = await signInWith2fa(staffCtx, STAFF, "/platform", "e2e-api@versnq.in", E2E_STAFF_PASSWORD);
   const ownerEmail = `owner@${slug}.example.org`;
   const tenant = await call(staffCtx, "POST", `${STAFF}/platform/tenants`, staff, {
     name: `${slug} Ltd`,
     slug,
-    industry_pack: "generic",
+    industry_pack: pack,
     timezone: "Asia/Kolkata",
     default_country: "IN",
     owner_name: "Oscar Owner",

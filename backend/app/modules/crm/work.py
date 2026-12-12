@@ -56,10 +56,19 @@ async def log_activity(
     if type_key == "note" and not (body or "").strip():
         raise Invalid("Write the note")
 
-    # The anti-leakage rule: a worked open lead must have a next follow-up (R4, #21).
+    # The anti-leakage rule: a worked open lead must have a next follow-up (R4, #21). Not for a
+    # note, nor after an outcome that ends the conversation, e.g. Not interested (Dec 12).
+    ending = any(
+        o.get("no_follow_up") and o["value"] == clean.get("disposition")
+        for f in kind.fields
+        if f["key"] == "disposition"
+        for o in f.get("options", [])
+    )
     if (
         lead.is_open
         and next_follow_up_at is None
+        and type_key != "note"
+        and not ending
         and await L.follow_up_required(db, lead.tenant_id)
     ):
         raise Invalid("Set the next follow-up date for this lead")

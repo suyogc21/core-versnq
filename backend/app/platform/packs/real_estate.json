@@ -1,0 +1,925 @@
+{
+  "key": "real_estate",
+  "name": "Real estate",
+  "labels": {
+    "lead": {
+      "singular": "Buyer enquiry",
+      "plural": "Buyer enquiries"
+    },
+    "contact": {
+      "singular": "Contact",
+      "plural": "Contacts"
+    },
+    "deal": {
+      "singular": "Booking",
+      "plural": "Bookings"
+    },
+    "customer": {
+      "singular": "Buyer",
+      "plural": "Buyers"
+    },
+    "pipeline": {
+      "singular": "Booking pipeline",
+      "plural": "Booking pipelines"
+    }
+  },
+  "crm": {
+    "stages": [
+      {
+        "name": "New",
+        "is_open": true,
+        "colour": "#64748b"
+      },
+      {
+        "name": "Contacted",
+        "is_open": true,
+        "colour": "#0ea5e9"
+      },
+      {
+        "name": "Site visit planned",
+        "is_open": true,
+        "colour": "#8b5cf6"
+      },
+      {
+        "name": "Site visit done",
+        "is_open": true,
+        "colour": "#6366f1"
+      },
+      {
+        "name": "Negotiation",
+        "is_open": true,
+        "colour": "#f59e0b"
+      },
+      {
+        "name": "Booked",
+        "is_open": false,
+        "is_converted": true,
+        "colour": "#16a34a"
+      },
+      {
+        "name": "Lost",
+        "is_open": false,
+        "is_unqualified": true,
+        "colour": "#dc2626"
+      }
+    ],
+    "sources": [
+      "99acres",
+      "MagicBricks",
+      "Housing.com",
+      "Website",
+      "Walk-in",
+      "Referral",
+      "Channel partner",
+      "Social media",
+      "Paid ads",
+      "Hoarding / newspaper",
+      "Phone call",
+      "Other"
+    ],
+    "dispositions": [
+      "Interested",
+      "Site visit fixed",
+      "Call back later",
+      "Not reachable",
+      "Wrong number",
+      "Not interested"
+    ],
+    "custom_fields": [
+      {
+        "key": "budget_range",
+        "label": "Budget",
+        "type": "select",
+        "options": [
+          {
+            "value": "under_50_l",
+            "label": "Under 50 L"
+          },
+          {
+            "value": "50_l_1_cr",
+            "label": "50 L – 1 Cr"
+          },
+          {
+            "value": "1_2_cr",
+            "label": "1 – 2 Cr"
+          },
+          {
+            "value": "2_cr_plus",
+            "label": "2 Cr +"
+          }
+        ],
+        "group_name": "Requirement"
+      },
+      {
+        "key": "configuration",
+        "label": "Configuration",
+        "type": "select",
+        "options": [
+          {
+            "value": "1_rk",
+            "label": "1 RK"
+          },
+          {
+            "value": "1_bhk",
+            "label": "1 BHK"
+          },
+          {
+            "value": "2_bhk",
+            "label": "2 BHK"
+          },
+          {
+            "value": "3_bhk",
+            "label": "3 BHK"
+          },
+          {
+            "value": "4_bhk_plus",
+            "label": "4 BHK +"
+          },
+          {
+            "value": "plot",
+            "label": "Plot"
+          },
+          {
+            "value": "shop_office",
+            "label": "Shop / office"
+          }
+        ],
+        "group_name": "Requirement"
+      },
+      {
+        "key": "preferred_location",
+        "label": "Preferred location",
+        "type": "text",
+        "group_name": "Requirement"
+      },
+      {
+        "key": "possession",
+        "label": "Possession",
+        "type": "select",
+        "options": [
+          {
+            "value": "ready_to_move",
+            "label": "Ready to move"
+          },
+          {
+            "value": "within_1_year",
+            "label": "Within 1 year"
+          },
+          {
+            "value": "1_2_years",
+            "label": "1 – 2 years"
+          },
+          {
+            "value": "2_years_plus",
+            "label": "2 years +"
+          }
+        ],
+        "group_name": "Requirement"
+      },
+      {
+        "key": "purpose",
+        "label": "Purpose",
+        "type": "select",
+        "options": [
+          {
+            "value": "self_use",
+            "label": "Self use"
+          },
+          {
+            "value": "investment",
+            "label": "Investment"
+          }
+        ],
+        "group_name": "Requirement"
+      },
+      {
+        "key": "home_loan",
+        "label": "Home loan",
+        "type": "select",
+        "options": [
+          {
+            "value": "yes",
+            "label": "Yes"
+          },
+          {
+            "value": "no",
+            "label": "No"
+          },
+          {
+            "value": "not_sure",
+            "label": "Not sure"
+          }
+        ],
+        "group_name": "Requirement"
+      }
+    ],
+    "activity_types": [
+      {
+        "key": "site_visit",
+        "label": "Site visit done",
+        "icon": "map-pin",
+        "fields": []
+      },
+      {
+        "key": "meeting",
+        "label": "Meeting held",
+        "icon": "handshake",
+        "fields": []
+      }
+    ],
+    "record_types": [
+      {
+        "key": "property",
+        "singular": "Property",
+        "plural": "Properties",
+        "icon": "building",
+        "has_owner": false,
+        "stages": [
+          {
+            "name": "Available",
+            "is_open": true,
+            "colour": "#22c55e"
+          },
+          {
+            "name": "Blocked",
+            "is_open": true,
+            "colour": "#f59e0b"
+          },
+          {
+            "name": "Booked",
+            "is_open": true,
+            "colour": "#6366f1"
+          },
+          {
+            "name": "Sold",
+            "is_open": false,
+            "colour": "#64748b"
+          }
+        ],
+        "fields": [
+          {
+            "key": "project",
+            "label": "Project",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "tower",
+            "label": "Tower / wing",
+            "type": "text"
+          },
+          {
+            "key": "unit_no",
+            "label": "Unit number",
+            "type": "text",
+            "is_unique": true
+          },
+          {
+            "key": "configuration",
+            "label": "Configuration",
+            "type": "select",
+            "options": [
+              {
+                "value": "1_rk",
+                "label": "1 RK"
+              },
+              {
+                "value": "1_bhk",
+                "label": "1 BHK"
+              },
+              {
+                "value": "2_bhk",
+                "label": "2 BHK"
+              },
+              {
+                "value": "3_bhk",
+                "label": "3 BHK"
+              },
+              {
+                "value": "4_bhk_plus",
+                "label": "4 BHK +"
+              },
+              {
+                "value": "plot",
+                "label": "Plot"
+              },
+              {
+                "value": "shop_office",
+                "label": "Shop / office"
+              }
+            ]
+          },
+          {
+            "key": "carpet_area",
+            "label": "Carpet area (sq ft)",
+            "type": "number"
+          },
+          {
+            "key": "floor",
+            "label": "Floor",
+            "type": "number"
+          },
+          {
+            "key": "facing",
+            "label": "Facing",
+            "type": "select",
+            "options": [
+              {
+                "value": "east",
+                "label": "East"
+              },
+              {
+                "value": "west",
+                "label": "West"
+              },
+              {
+                "value": "north",
+                "label": "North"
+              },
+              {
+                "value": "south",
+                "label": "South"
+              },
+              {
+                "value": "north-east",
+                "label": "North-east"
+              },
+              {
+                "value": "north-west",
+                "label": "North-west"
+              },
+              {
+                "value": "south-east",
+                "label": "South-east"
+              },
+              {
+                "value": "south-west",
+                "label": "South-west"
+              }
+            ]
+          },
+          {
+            "key": "price",
+            "label": "Price (₹)",
+            "type": "number"
+          }
+        ]
+      }
+    ],
+    "link_types": [
+      {
+        "from_type": null,
+        "to_type": "property",
+        "label": "Interested in",
+        "inverse_label": "Interested buyers",
+        "many_to": true,
+        "many_from": true
+      }
+    ],
+    "pipelines": [
+      {
+        "name": "Bookings",
+        "stages": [
+          {
+            "name": "Negotiation",
+            "kind": "open",
+            "probability": 40,
+            "colour": "#f59e0b"
+          },
+          {
+            "name": "Token received",
+            "kind": "open",
+            "probability": 70,
+            "colour": "#60a5fa"
+          },
+          {
+            "name": "Agreement signed",
+            "kind": "open",
+            "probability": 90,
+            "colour": "#8b5cf6"
+          },
+          {
+            "name": "Won",
+            "kind": "won",
+            "probability": 100,
+            "colour": "#22c55e"
+          },
+          {
+            "name": "Lost",
+            "kind": "lost",
+            "probability": 0,
+            "colour": "#ef4444"
+          }
+        ]
+      }
+    ],
+    "lost_reasons": [
+      "Budget mismatch",
+      "Location not suitable",
+      "Bought elsewhere",
+      "Loan not approved",
+      "Not reachable",
+      "Postponed plan",
+      "Other"
+    ],
+    "products": [],
+    "documents": [
+      {
+        "name": "PAN card",
+        "hint": "Clear photo or scan"
+      },
+      {
+        "name": "Aadhaar card",
+        "hint": "Front and back"
+      },
+      {
+        "name": "Photo",
+        "hint": "Passport-size photo"
+      },
+      {
+        "name": "Booking form",
+        "is_required": false
+      },
+      {
+        "name": "Agreement for sale",
+        "is_required": false
+      }
+    ],
+    "money": {
+      "tax_labels": {
+        "IN": "GSTIN",
+        "AE": "TRN",
+        "US": "EIN",
+        "*": "Tax ID",
+        "SA": "VAT number",
+        "OM": "VATIN",
+        "BH": "VAT number",
+        "GB": "VAT number",
+        "DE": "USt-IdNr.",
+        "FR": "N° TVA",
+        "NL": "btw-id",
+        "IE": "VAT number",
+        "ES": "NIF-IVA",
+        "IT": "Partita IVA",
+        "BE": "BTW/TVA",
+        "AT": "UID",
+        "PT": "NIF",
+        "SE": "Momsreg.nr",
+        "DK": "CVR",
+        "PL": "NIP",
+        "SG": "GST reg. no.",
+        "AU": "ABN",
+        "CA": "GST/HST no.",
+        "NZ": "GST no."
+      },
+      "tax_rates": {
+        "IN": [
+          {
+            "name": "GST 18%",
+            "parts": [
+              {
+                "name": "CGST",
+                "rate_bp": 900
+              },
+              {
+                "name": "SGST",
+                "rate_bp": 900
+              }
+            ]
+          },
+          {
+            "name": "IGST 18%",
+            "parts": [
+              {
+                "name": "IGST",
+                "rate_bp": 1800
+              }
+            ]
+          },
+          {
+            "name": "GST 5%",
+            "parts": [
+              {
+                "name": "CGST",
+                "rate_bp": 250
+              },
+              {
+                "name": "SGST",
+                "rate_bp": 250
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "AE": [
+          {
+            "name": "VAT 5%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 500
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "*": [
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "SA": [
+          {
+            "name": "VAT 15%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 1500
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "OM": [
+          {
+            "name": "VAT 5%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 500
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "BH": [
+          {
+            "name": "VAT 10%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 1000
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "GB": [
+          {
+            "name": "VAT 20%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2000
+              }
+            ]
+          },
+          {
+            "name": "VAT 5%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 500
+              }
+            ]
+          },
+          {
+            "name": "VAT 0%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 0
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "DE": [
+          {
+            "name": "VAT 19%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 1900
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "FR": [
+          {
+            "name": "VAT 20%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2000
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "NL": [
+          {
+            "name": "VAT 21%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2100
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "IE": [
+          {
+            "name": "VAT 23%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2300
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "ES": [
+          {
+            "name": "VAT 21%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2100
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "IT": [
+          {
+            "name": "VAT 22%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2200
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "BE": [
+          {
+            "name": "VAT 21%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2100
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "AT": [
+          {
+            "name": "VAT 20%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2000
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "PT": [
+          {
+            "name": "VAT 23%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2300
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "SE": [
+          {
+            "name": "VAT 25%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2500
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "DK": [
+          {
+            "name": "VAT 25%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2500
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "PL": [
+          {
+            "name": "VAT 23%",
+            "parts": [
+              {
+                "name": "VAT",
+                "rate_bp": 2300
+              }
+            ]
+          },
+          {
+            "name": "Reverse charge (EU B2B)",
+            "parts": []
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "SG": [
+          {
+            "name": "GST 9%",
+            "parts": [
+              {
+                "name": "GST",
+                "rate_bp": 900
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "AU": [
+          {
+            "name": "GST 10%",
+            "parts": [
+              {
+                "name": "GST",
+                "rate_bp": 1000
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "CA": [
+          {
+            "name": "GST 5%",
+            "parts": [
+              {
+                "name": "GST",
+                "rate_bp": 500
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "NZ": [
+          {
+            "name": "GST 15%",
+            "parts": [
+              {
+                "name": "GST",
+                "rate_bp": 1500
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ],
+        "US": [
+          {
+            "name": "Sales tax (set your rate)",
+            "parts": [
+              {
+                "name": "Sales tax",
+                "rate_bp": 0
+              }
+            ]
+          },
+          {
+            "name": "No tax",
+            "parts": []
+          }
+        ]
+      },
+      "yearly_reset": [
+        "IN"
+      ]
+    }
+  }
+}

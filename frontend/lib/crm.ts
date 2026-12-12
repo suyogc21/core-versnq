@@ -13,7 +13,8 @@ export type FieldDef = components["schemas"]["FieldOut"];
 export type ActivityType = components["schemas"]["TypeOut"];
 export type ActivityItem = components["schemas"]["ActivityOut"];
 export type TaskItem = components["schemas"]["TaskOut"];
-export type FieldOption = { value: string; label: string; parent?: string };
+/** no_follow_up: a call outcome after which no follow-up is asked, e.g. Not interested (Dec 12). */
+export type FieldOption = { value: string; label: string; parent?: string; no_follow_up?: boolean };
 export type LeadQuery = NonNullable<paths["/api/v1/leads"]["get"]["parameters"]["query"]>;
 type IdentityIn = components["schemas"]["IdentityIn"];
 

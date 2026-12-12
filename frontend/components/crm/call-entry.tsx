@@ -85,19 +85,20 @@ function CallOutcome({ leadId, callId }: { leadId: string; callId: string }) {
   const [followUp, setFollowUp] = useState("");
   const [saving, setSaving] = useState(false);
   const field = ((types.data ?? []).find((t) => t.key === "call")?.fields as FieldDef[] | undefined)?.find((f) => f.key === "disposition");
-  const options = (field?.options ?? []) as { value: string; label: string }[];
+  const options = (field?.options ?? []) as { value: string; label: string; no_follow_up?: boolean }[];
   const open = lead.data?.is_open ?? false;
-  const needsFollowUp = open && (settings.data?.follow_up_required ?? true);
+  const ending = !!options.find((o) => o.value === choice)?.no_follow_up; // e.g. Not interested (Dec 12)
+  const needsFollowUp = open && (settings.data?.follow_up_required ?? true) && !ending;
 
   async function save() {
     if (!choice) return;
-    if (needsFollowUp && !followUp) return toast.error("Set the next follow-up — every open lead needs one");
+    if (needsFollowUp && !followUp) return toast.error("Set the next follow-up");
     setSaving(true);
     try {
       unwrap(
         await api.POST("/api/v1/calls/{call_id}/outcome", {
           params: { path: { call_id: callId } },
-          body: { disposition: choice, next_follow_up_at: open ? fromLocalInput(followUp) : null },
+          body: { disposition: choice, next_follow_up_at: open && !ending ? fromLocalInput(followUp) : null },
         }),
       );
       toast.success("Outcome saved");
@@ -124,7 +125,7 @@ function CallOutcome({ leadId, callId }: { leadId: string; callId: string }) {
           </button>
         ))}
       </div>
-      {choice && open && (
+      {choice && open && !ending && (
         <div className="flex flex-wrap items-center gap-1.5">
           <Input aria-label="Next follow-up" type="datetime-local" className="h-7 w-auto text-xs" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
           {quickFollowUps().map((q) => (

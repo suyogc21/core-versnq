@@ -2,6 +2,7 @@
 
 make create-staff
 python -m app.platform.cli reset-staff-password <email>   (on the server: docker compose exec)
+python -m app.platform.cli apply-pack <company address> <pack>   e.g. siddhirealtors real_estate
 """
 
 import argparse
@@ -64,16 +65,60 @@ async def _reset_command(email: str) -> str | None:
     return None
 
 
+async def apply_pack_to(slug: str, pack_key: str) -> list[str] | str:
+    """A used company gets an industry pack's setup, adding only what is missing (Dec 12)."""
+    from app.core.tenancy import set_tenant_context
+    from app.modules.crm.setup import apply_pack
+    from app.platform.models import Tenant
+    from app.platform.packs import UnknownPackError, load_pack
+
+    try:
+        pack = load_pack(pack_key)
+    except UnknownPackError as exc:
+        return str(exc)
+    async with platform_session() as s:
+        tenant = await s.scalar(select(Tenant).where(Tenant.slug == slug))
+        if tenant is None:
+            return f"No company at {slug!r}"
+        await audit.record(
+            s,
+            staff_id=None,
+            action="tenant.pack_applied",
+            target_type="tenant",
+            target_id=tenant.id,
+            tenant_slug=tenant.slug,
+            before={"industry_pack": tenant.industry_pack},
+            after={"industry_pack": pack.key, "by": "server command"},
+        )
+        await set_tenant_context(s, tenant.id)
+        return await apply_pack(s, tenant.id, pack)
+
+
+async def _apply_command(slug: str, pack_key: str) -> str | None:
+    out = await apply_pack_to(slug, pack_key)
+    if isinstance(out, str):
+        return out
+    print(f"{slug}: {len(out)} change(s)" + ("" if out else " (already up to date)"))
+    for line in out:
+        print(f"  + {line}")
+    return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="platform")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("create-staff", help="Create a Versync staff account")
     reset = sub.add_parser("reset-staff-password", help="Give a staff account a temporary password")
     reset.add_argument("email")
+    apply = sub.add_parser("apply-pack", help="Add an industry pack's setup to a company")
+    apply.add_argument("slug")
+    apply.add_argument("pack")
     args = parser.parse_args()
 
     if args.command == "reset-staff-password":
         sys.exit(asyncio.run(_reset_command(args.email)))
+    if args.command == "apply-pack":
+        sys.exit(asyncio.run(_apply_command(args.slug, args.pack)))
 
     try:
         email = validate_email(input("Email: ").strip(), check_deliverability=False).normalized

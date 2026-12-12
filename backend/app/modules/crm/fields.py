@@ -70,6 +70,8 @@ def check_options(field_type: str, options: list[dict]) -> list[dict]:
         item = {"value": value, "label": label}
         if o.get("parent"):
             item["parent"] = str(o["parent"])
+        if o.get("no_follow_up"):  # a call outcome that ends the conversation (Dec 12)
+            item["no_follow_up"] = True
         clean.append(item)
     return clean
 

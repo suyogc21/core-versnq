@@ -431,6 +431,24 @@ function TypeDialog({ kind, onClose }: { kind: ActivityType | null; onClose: () 
             <div className="space-y-1.5">
               <Label>Call outcomes</Label>
               <OptionsEditor options={outcomes} onChange={setOutcomes} />
+              {outcomes.length > 0 && (
+                <div className="space-y-1 pt-1">
+                  <p className="text-xs text-muted-foreground">After these, no follow-up is asked (the conversation has ended):</p>
+                  {outcomes.map((o) => (
+                    <label key={o.value} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="accent-primary"
+                        checked={!!o.no_follow_up}
+                        onChange={(e) =>
+                          setOutcomes(outcomes.map((x) => (x.value === o.value ? (e.target.checked ? { ...x, no_follow_up: true } : { value: x.value, label: x.label }) : x)))
+                        }
+                      />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
           ) : kind?.is_system ? (
             <p className="text-xs text-muted-foreground">Built-in type: only the name can change.</p>

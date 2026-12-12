@@ -27,8 +27,17 @@ from app.platform.packs import IndustryPack, load_pack
 INVALID_STAGE = "Invalid"
 
 
+# Outcomes after which there is nothing to follow up (Suyog, Dec 12): no follow-up is asked.
+# Each company can change which outcomes these are (Settings → Activity types → Call).
+ENDING_OUTCOMES = ("Not interested", "Wrong number")
+
+
 def _call_fields(dispositions: list[str]) -> list[dict]:
-    options = [{"value": d.lower().replace(" ", "_"), "label": d} for d in dispositions]
+    options = [
+        {"value": d.lower().replace(" ", "_"), "label": d}
+        | ({"no_follow_up": True} if d in ENDING_OUTCOMES else {})
+        for d in dispositions
+    ]
     return [
         {
             "key": "disposition",
@@ -380,3 +389,159 @@ async def ensure_crm_setup(db: AsyncSession, tenant_id: uuid.UUID) -> None:
         await seed_deals(db, tenant_id, pack)
     else:
         await seed_crm(db, tenant_id, pack)
+
+
+# ---------- a pack applied to a company that already exists (Suyog, Dec 12) ----------
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+async def _insert_open(db, model, rows: list, names: list[tuple[str, dict]], **where) -> list[str]:
+    """Add open stages by name before the first closed one, keeping everyone else's order."""
+    have = {_norm(r.name) for r in rows}
+    new = [(n, kw) for n, kw in names if _norm(n) not in have]
+    if not new:
+        return []
+    closed_at = next((r.position for r in rows if not _is_open(r)), len(rows))
+    for r in rows:
+        if r.position >= closed_at:
+            r.position += len(new)
+    for i, (name, kw) in enumerate(new):
+        db.add(model(name=name, position=closed_at + i, **where, **kw))
+    return [n for n, _ in new]
+
+
+def _is_open(row) -> bool:
+    return row.is_open if hasattr(row, "is_open") else row.kind == "open"
+
+
+async def apply_pack(db: AsyncSession, tenant_id: uuid.UUID, pack: IndustryPack) -> list[str]:
+    """Bring a used company up to a pack without losing anything: names follow the pack, and
+    stages, sources, call outcomes, activity types, fields, record types, booking stages, lost
+    reasons and documents are added where missing (matched by key or by name). Nothing is
+    deleted or renamed except the record names; leads, deals and users are never touched.
+    Running it twice adds nothing. Returns what was added, for the operator."""
+    crm, done = pack.crm, []
+    settings = await db.scalar(select(TenantSettings).where(TenantSettings.tenant_id == tenant_id))
+    labels = pack.model_dump()["labels"]
+    if settings.labels != labels:
+        settings.labels = labels
+        done.append("names: " + ", ".join(v["plural"] for v in labels.values()))
+
+    stages = list((await db.scalars(select(LeadStage).order_by(LeadStage.position))).all())
+    added = await _insert_open(
+        db, LeadStage, stages,
+        [(s.name, {"is_open": True, "colour": s.colour, "required_fields": []})
+         for s in crm.stages if s.is_open],
+        tenant_id=tenant_id,
+    )  # fmt: skip
+    done += [f"stage: {n}" for n in added]
+
+    sources = list((await db.scalars(select(LeadSource))).all())
+    have = {_norm(s.name) for s in sources}
+    pos = max((s.position for s in sources), default=-1)
+    for name in crm.sources:
+        if _norm(name) not in have:
+            pos += 1
+            db.add(LeadSource(tenant_id=tenant_id, name=name, position=pos))
+            done.append(f"source: {name}")
+
+    call = await db.scalar(select(ActivityType).where(ActivityType.key == "call"))
+    if call and call.fields:
+        fields = [dict(f) for f in call.fields]
+        outcome = next((f for f in fields if f["key"] == "disposition"), None)
+        if outcome is not None:
+            options = list(outcome.get("options", []))
+            known = {_norm(o["label"]) for o in options} | {o["value"] for o in options}
+            for o in _call_fields(crm.dispositions)[0]["options"]:
+                if _norm(o["label"]) not in known and o["value"] not in known:
+                    options.append(o)
+                    done.append(f"call outcome: {o['label']}")
+            outcome["options"] = options
+            call.fields = fields
+
+    kinds = list((await db.scalars(select(ActivityType))).all())
+    have = {k.key for k in kinds} | {_norm(k.label) for k in kinds}
+    pos = max((k.position for k in kinds), default=-1)
+    for t in crm.activity_types:
+        if t.key not in have and _norm(t.label) not in have:
+            pos += 1
+            db.add(ActivityType(tenant_id=tenant_id, position=pos, **t.model_dump()))
+            done.append(f"activity: {t.label}")
+
+    fields = list(
+        await db.scalars(
+            select(CustomFieldDefinition).where(CustomFieldDefinition.entity == "lead")
+        )
+    )
+    have = {f.key for f in fields} | {_norm(f.label) for f in fields}
+    pos = max((f.position for f in fields), default=-1)
+    for f in crm.custom_fields:
+        if f.key not in have and _norm(f.label) not in have:
+            pos += 1
+            db.add(
+                CustomFieldDefinition(
+                    tenant_id=tenant_id, entity="lead", position=pos, **f.model_dump()
+                )
+            )
+            done.append(f"field: {f.label}")
+
+    existing = {r.key for r in (await db.scalars(select(RecordType))).all()}
+    new_types = [rt for rt in crm.record_types if rt.key not in existing]
+    if new_types:
+        keys = {rt.key for rt in new_types}
+        links = [lt for lt in crm.link_types if (lt.to_type in keys) or (lt.from_type in keys)]
+        part = pack.model_copy(
+            update={"crm": crm.model_copy(update={"record_types": new_types, "link_types": links})}
+        )
+        await db.flush()
+        await seed_record_types(db, tenant_id, part)
+        done += [f"record type: {rt.plural}" for rt in new_types]
+
+    pipeline = await db.scalar(select(Pipeline).order_by(Pipeline.position))
+    if pipeline is None:
+        await seed_deals(db, tenant_id, pack)
+        done.append("booking pipeline")
+    elif crm.pipelines:
+        rows = list(
+            (await db.scalars(select(PipelineStage).where(PipelineStage.pipeline_id == pipeline.id)
+                              .order_by(PipelineStage.position))).all()
+        )  # fmt: skip
+        added = await _insert_open(
+            db, PipelineStage, rows,
+            [(s.name, {"kind": "open", "probability": s.probability, "colour": s.colour,
+                       "required_fields": []})
+             for s in crm.pipelines[0].stages if s.kind == "open"],
+            tenant_id=tenant_id, pipeline_id=pipeline.id,
+        )  # fmt: skip
+        done += [f"booking stage: {n}" for n in added]
+
+    reasons = list((await db.scalars(select(LostReason))).all())
+    have = {_norm(r.name) for r in reasons}
+    pos = max((r.position for r in reasons), default=-1)
+    for name in crm.lost_reasons:
+        if _norm(name) not in have:
+            pos += 1
+            db.add(LostReason(tenant_id=tenant_id, name=name, position=pos))
+            done.append(f"lost reason: {name}")
+
+    docs = list((await db.scalars(select(DocumentRequirement))).all())
+    have = {_norm(d.name) for d in docs}
+    pos = max((d.position for d in docs), default=-1)
+    for d in crm.documents:
+        if _norm(d.name) not in have:
+            pos += 1
+            db.add(
+                DocumentRequirement(
+                    tenant_id=tenant_id, name=d.name, hint=d.hint, is_required=d.is_required,
+                    allow_office=d.allow_office, product_ids=[], position=pos,
+                )
+            )  # fmt: skip
+            done.append(f"document: {d.name}")
+
+    tenant = await db.get(Tenant, tenant_id)
+    tenant.industry_pack = pack.key
+    await db.flush()
+    return done
